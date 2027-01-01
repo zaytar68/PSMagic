@@ -1,0 +1,29 @@
+diff --git a/src/device/usbd.c b/src/device/usbd.c
+index eab1b6c..6125af2 100644
+--- a/src/device/usbd.c
++++ b/src/device/usbd.c
+@@ -65,6 +65,14 @@ TU_ATTR_WEAK bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb
+   return false;
+ }
+ 
++// LOCAL ADDITION (firmware/patches/tinyusb.patch):
++// weak hook called for every control SETUP packet before dispatch, so the
++// application can log the full enumeration sequence. Overridden in
++// firmware/src/main.c (DREC_CTRL_REQ diagnostic record).
++TU_ATTR_WEAK void tud_control_request_hook(tusb_control_request_t const* p_request) {
++  (void) p_request;
++}
++
+ TU_ATTR_WEAK bool dcd_deinit(uint8_t rhport) {
+   (void) rhport;
+   return false;
+@@ -1138,6 +1146,9 @@ static bool process_setup_received(uint8_t rhport, tusb_control_request_t const
+   p_request = &ctrl_xfer->request; // re-direct request pointer to internal copy (modifiable for hacking)
+   TU_ASSERT(p_request->bmRequestType_bit.type < TUSB_REQ_TYPE_INVALID);
+ 
++  // LOCAL ADDITION: notify the application of every control request (diagnostics).
++  tud_control_request_hook(p_request);
++
+   // Vendor request
+   if ( p_request->bmRequestType_bit.type == TUSB_REQ_TYPE_VENDOR ) {
+     ctrl_xfer->complete_cb = tud_vendor_control_xfer_cb;

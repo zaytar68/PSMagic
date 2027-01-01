@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1100" height="560" fill="#fff"/>
+<text x="550" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1a1a1a">Wiring / Câblage (Waveshare RP2350-USB-A)</text>
+<g fill="#eef3f8" stroke="#2c5f8a" stroke-width="2">
+<rect x="400" y="130" width="300" height="290" rx="12"/>
+<rect x="30" y="190" width="200" height="90" rx="10"/>
+<rect x="450" y="475" width="200" height="60" rx="10"/>
+<rect x="870" y="180" width="200" height="200" rx="10"/></g>
+<g text-anchor="middle" fill="#1a1a1a" font-size="16">
+<text x="550" y="165" font-weight="700">RP2350-USB-A</text>
+<text x="130" y="230" font-weight="700">PS5</text><text x="130" y="255" font-size="14">USB port</text>
+<text x="550" y="500" font-weight="700">Simagic base</text><text x="550" y="522" font-size="14">own PSU / alim. propre</text>
+<text x="970" y="212" font-weight="700">USB-A socket / prise</text></g>
+<g fill="#8a8f98"><rect x="392" y="215" width="24" height="40" rx="4"/><rect x="510" y="390" width="80" height="38" rx="3"/></g>
+<text x="424" y="241" font-size="14" fill="#1a1a1a">USB-C</text>
+<text x="550" y="380" text-anchor="middle" font-size="14" fill="#1a1a1a">USB-A (port A)</text>
+<g stroke="#444" stroke-width="5" fill="none"><path d="M230 235H392"/><path d="M550 428V475"/></g>
+<text x="311" y="222" text-anchor="middle" font-size="14" fill="#1a1a1a">USB cable / câble</text>
+<g stroke-width="4" fill="none"><path stroke="#d93025" d="M700 250H870"/><path stroke="#9a9a9a" d="M700 285H870"/><path stroke="#188038" d="M700 320H870"/><path stroke="#111" d="M700 355H870"/></g>
+<g font-size="15" fill="#1a1a1a" text-anchor="end"><text x="690" y="255">5V</text><text x="690" y="290">GP1</text><text x="690" y="325">GP0</text><text x="690" y="360">GND</text></g>
+<g font-size="15" fill="#1a1a1a"><text x="880" y="255">VBUS (red / rouge)</text><text x="880" y="290">D− (white / blanc)</text><text x="880" y="325">D+ (green / vert)</text><text x="880" y="360">GND (black / noir)</text></g>
+<text x="785" y="235" text-anchor="middle" font-size="14" fill="#1a1a1a">port B (solder / souder)</text>
+<g stroke="#444" stroke-width="5"><path d="M970 380V440"/></g>
+<rect x="850" y="440" width="230" height="70" rx="10" fill="#eef3f8" stroke="#2c5f8a" stroke-width="2"/>
+<g text-anchor="middle" fill="#1a1a1a"><text x="965" y="470" font-size="16" font-weight="700">Hori OCTA, PS4 mode</text><text x="965" y="493" font-size="14">signs for the PS5</text></g>
+<text x="30" y="80" font-size="14" fill="#444">Not the real pin order: follow the names printed on the board. / Suivre les noms imprimés sur la carte, pas l'ordre du dessin.</text>
+</svg>

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Outils, dépendances et compilation (setup.py et build.py)
+.tools/
+/firmware/deps/
+/firmware/build/
+/firmware/dist/
+*.elf
+
+# Journaux : peuvent contenir des échanges avec la console
+/logs/
+*.bin
+
+.vscode/
+.DS_Store
+Thumbs.db

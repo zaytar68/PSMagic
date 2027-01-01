@@ -1,0 +1,9 @@
+# Python packages installed into firmware/.venv by scripts/setup.py.
+# cmake + ninja: used by scripts/build.py for the Pico SDK build.
+# hidapi + pyserial: host tools (host-tools/*.py).
+# cryptography: signature verification in the PS5 auth simulator.
+cmake>=3.22
+ninja>=1.11
+hidapi>=0.14
+pyserial>=3.5
+cryptography>=42
