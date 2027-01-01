@@ -62,6 +62,8 @@ It also owes a lot to [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-a
 
 Our own files are under the MIT licence. [LICENSES.md](LICENSES.md) gives the details, file by file and project by project.
 
+If you want to thank me : https://fr.tipeee.com/psmagic
+
 ---
 
 # PSMagic en français
@@ -130,3 +132,5 @@ Ce projet est construit sur [**M4xiGitHub/ps5-wheel-adapter**](https://github.co
 Il doit aussi beaucoup à [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-adapter) et à [ghj1214kr/rp-wheel-bridge](https://github.com/ghj1214kr/rp-wheel-bridge), dont la capture d'un vrai G PRO a rendu le retour de force possible.
 
 Nos propres fichiers sont sous licence MIT. Le détail, fichier par fichier et projet par projet, est dans [LICENSES.md](LICENSES.md#licences-et-origine-du-code).
+
+Si vous voulez me remercier : https://fr.tipeee.com/psmagic
