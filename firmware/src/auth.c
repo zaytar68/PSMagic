@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "crc32.h"
-#include "g29.h"
+#include "wheel_report.h"
 
 static void emit(auth_t* a, auth_event_t ev, uint8_t arg, uint32_t b) {
     if (a->ev != NULL) {
@@ -54,7 +54,7 @@ void auth_init(auth_t* a, auth_event_cb_t ev, void* ev_ctx) {
     a->retry_delay_ms = 5;
     a->max_retries = 3;
     a->last_f2_status = 0xFF;
-    a->ds_has_f3 = true;  // reference layout (G29, Hori 0087, bench Micro) has F3
+    a->ds_has_f3 = true;  // reference layout (Hori 0087, bench Micro) has F3
 }
 
 static bool job_active(const auth_t* a) {
@@ -154,7 +154,7 @@ uint16_t auth_console_get_report(auth_t* a, uint8_t report_id, uint8_t* buf, uin
     switch (report_id) {
         case 0xF3: {
             memset(buf, 0, reqlen);
-            memcpy(buf, g29_feature_0xf3, reqlen < sizeof(g29_feature_0xf3) ? reqlen : sizeof(g29_feature_0xf3));
+            memcpy(buf, wheel_feature_0xf3, reqlen < sizeof(wheel_feature_0xf3) ? reqlen : sizeof(wheel_feature_0xf3));
             a->sig_ready = false;
             a->serve_page = 0;
             emit(a, AUTH_EV_CONSOLE_F3, 0, 0);
@@ -353,9 +353,8 @@ void auth_complete(auth_t* a, uint8_t report_id, uint16_t len, uint32_t now_ms) 
                     (uint32_t) crc_ok | ((uint32_t) id_ok << 1) | ((uint32_t) page_ok << 2) | ((uint32_t) page[1] << 8));
             }
             memcpy(a->sig_pages[a->ds_page], page, AUTH_PAGE_LEN);
-#if defined(ADAPTER_GPRO) && ADAPTER_GPRO
             // The Hori OCTA numbers its answers with its own counter. Give the console back the
-            // number it asked for, as rp-wheel-bridge does (G PRO trial build only).
+            // number it asked for, as rp-wheel-bridge does.
             if (!id_ok) {
                 uint8_t* sp = a->sig_pages[a->ds_page];
                 sp[0] = a->nonce_id;
@@ -364,7 +363,6 @@ void auth_complete(auth_t* a, uint8_t report_id, uint16_t len, uint32_t now_ms) 
                     wr32le(&sp[AUTH_PAGE_LEN - 4], crc32_update(crc32_update(0, &id, 1), sp, AUTH_PAGE_LEN - 4));
                 }
             }
-#endif
             a->ds_page++;
             if (a->ds_page >= AUTH_SIG_PAGES) {
                 a->ds = AUTH_DS_READY;

@@ -3,7 +3,7 @@
 
 The PS5 re-authenticates a connected device roughly every 57 s (131 rounds in
 2 h 05 observed on M4xiGitHub's adapter). This tool replays that exchange
-against a licensed controller (Hori 0F0D:0087) or the adapter (046D:C260):
+against a licensed controller (Hori 0F0D:0087) or the adapter (046D:C269):
 
     GET F3 (reset) -> SET F0 x5 (nonce pages, CRC32) -> poll GET F2 -> GET F1 x19
 

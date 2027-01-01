@@ -54,7 +54,7 @@
 // ---------------------------------------------------------------------------
 // CRC32 — mirrors firmware/src/crc32.c (reflected, init 0, pre/post inversion,
 // poly 0xEDB88320). The RP2350 logs but does not enforce it; included for
-// fidelity with the real G29 wire format.
+// fidelity with the real wire format.
 // ---------------------------------------------------------------------------
 static uint32_t crc32_calc(const uint8_t* data, size_t len)
 {
@@ -69,7 +69,7 @@ static uint32_t crc32_calc(const uint8_t* data, size_t len)
 }
 
 // ---------------------------------------------------------------------------
-// Report descriptor: four vendor Feature reports matching the G29 auth layout.
+// Report descriptor: four vendor Feature reports matching the wheel's auth layout.
 //   F0: 63 B nonce page (SET)    F1: 63 B signature page (GET)
 //   F2: 15 B status     (GET)    F3:  7 B page sizes  (GET)
 // ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ static uint8_t nonce_mask;   // bit set per received F0 page
 static uint8_t nonce_id;     // from F0 page 0, echoed in F1/F2
 static uint8_t serve_page;   // next F1 page to serve (0..18, wraps)
 
-// Fixed F3 reply (mirror of g29.c g29_feature_0xf3 wire form).
+// Fixed F3 reply (mirror of wheel_report.c wheel_feature_0xf3 wire form).
 static const uint8_t f3_wire[8] = { RID_F3, 0x00, 0x38, 0x38, 0x00, 0x00, 0x00, 0x00 };
 static uint8_t f2_wire[16];
 static uint8_t f1_wire[64];

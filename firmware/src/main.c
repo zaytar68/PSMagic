@@ -2,7 +2,7 @@
 //
 //   Port A  GPIO12/13 (USB-A socket)  Pico-PIO-USB root port 0 (rhport 1): auth controller
 //   Port B  GP0/GP1 (header pins)     Pico-PIO-USB root port 1 (rhport 2): wheelbase
-//   Native USB-C (TinyUSB rhport 0, dedicated USB_DP/DM pins): G29 046D:C260 towards the PS5
+//   Native USB-C (TinyUSB rhport 0, dedicated USB_DP/DM pins): Logitech G PRO 046D:C269 towards the PS5
 //   LED     GPIO16  WS2812 (status); the native USB PHY does not share these pins
 //
 // Single cooperative loop on core 0, as in jfedor2/wheel-adapter: tuh_task(),
@@ -10,13 +10,6 @@
 // is asynchronous; nothing in the loop waits for the bus.
 #include <stdlib.h>
 #include <string.h>
-
-#ifndef ADAPTER_BENCH
-#define ADAPTER_BENCH 0
-#endif
-#ifndef ADAPTER_GPRO
-#define ADAPTER_GPRO 0  // 1: trial build that presents a Logitech G PRO, see gpro.h
-#endif
 
 #include "hardware/clocks.h"
 #include "hardware/flash.h"
@@ -41,18 +34,12 @@
 #include "devices.h"
 #include "diag.h"
 #include "ffb.h"
-#include "g29.h"
-#if ADAPTER_GPRO
+#include "wheel_report.h"
 #include "gpro.h"
-#endif
 #include "input_map.h"
 
-// What the log calls this build: 0 console (G29), 1 bench, 2 G PRO trial.
-#if ADAPTER_GPRO
+// What the log calls this build: 2 = G PRO (0 and 1 were earlier builds).
 #define FW_VARIANT 2
-#else
-#define FW_VARIANT ADAPTER_BENCH
-#endif
 
 #define FW_VERSION_MAJOR 0
 #define FW_VERSION_MINOR 2
@@ -64,11 +51,7 @@
 #define HEARTBEAT_MS 5000
 #define WATCHDOG_MS 2000
 
-_Static_assert(CFG_FFB_STRENGTH_PERCENT >= 0 && CFG_FFB_STRENGTH_PERCENT <= 100, "FFB cap must be 0..100 %");
-#if ADAPTER_GPRO
 _Static_assert(CFG_GPRO_STRENGTH_PERCENT >= 0 && CFG_GPRO_STRENGTH_PERCENT <= 100, "G PRO cap must be 0..100 %");
-_Static_assert(!ADAPTER_BENCH, "the G PRO trial has no bench build");
-#endif
 _Static_assert(CFG_LED_BRIGHTNESS_PERCENT >= 0 && CFG_LED_BRIGHTNESS_PERCENT <= 100, "LED brightness must be 0..100 %");
 _Static_assert(CFG_CLUTCH_ENABLED == 0, "clutch mapping is not verified yet");
 
@@ -77,10 +60,8 @@ _Static_assert(CFG_CLUTCH_ENABLED == 0, "clutch mapping is not verified yet");
 static diag_t g_diag;
 static auth_t g_auth;
 static ffb_t g_ffb;
-#if ADAPTER_GPRO
 static gpro_t g_gpro;
 static uint32_t g_gpro_in_sent;
-#endif
 static input_holds_t g_holds;
 static uint32_t g_hold_next_ms;
 static bool g_hold_pending;
@@ -88,13 +69,9 @@ static bool g_ffb_use_control __attribute__((unused));  // wheelbase interface h
 static uint8_t g_ffb_ctrl_buf[1 + FFB_OUT_MAX] __attribute__((unused));
 static input_state_t g_input;
 static const button_map_entry_t g_button_map[] = { CFG_BUTTON_MAP };
-#if ADAPTER_GPRO
 static const button_map_entry_t g_button_map_330[] = { CFG_BUTTON_MAP_330 };
 static input_rim_t g_rim;
 static input_config_t g_input_cfg = {  // the map follows the wheel (track_rim)
-#else
-static const input_config_t g_input_cfg = {
-#endif
     .map = g_button_map,
     .map_len = sizeof(g_button_map) / sizeof(g_button_map[0]),
     .steer_invert = CFG_STEER_INVERT,
@@ -142,8 +119,8 @@ static struct {
 static bool g_console_configured;
 static bool g_suspended;
 static bool g_input_dirty = true;
-static g29_report_t g_report;
-static g29_report_t g_last_sent;
+static wheel_report_t g_report;
+static wheel_report_t g_last_sent;
 static bool g_ps_pressed;
 static uint8_t g_console_req_seen[64];  // bit per (report id, set/get)
 static uint8_t g_src_buttons[WHEEL_MAX_BUTTONS / 8];
@@ -204,7 +181,7 @@ static void log_u16x4(uint8_t type, uint8_t a, uint32_t w0, uint32_t w1, uint32_
 // unique request so the whole enumeration sequence is visible - which descriptors
 // the host reads, SET_CONFIGURATION, SET_IDLE/SET_PROTOCOL, CLEAR_FEATURE, and the
 // auth class requests - without flooding the log with repeated polls. This is how
-// we tell a genuine PS5 (which challenges the G29 identity) from a PC bench host.
+// we tell a genuine PS5 (which challenges the wheel) from a PC.
 
 typedef struct {
     uint8_t bmRequestType;
@@ -262,12 +239,10 @@ static void ffb_event(void* ctx, ffb_event_t ev, uint8_t a, uint32_t b) {
         ev != FFB_EV_FIRST_CMD);
 }
 
-#if ADAPTER_GPRO
 static void gpro_event(void* ctx, gpro_event_t ev, const uint8_t d[8]) {
     (void) ctx;
     log_rec(DREC_GPRO, (uint8_t) ev, d, ev == GPRO_EV_RANGE);
 }
-#endif
 
 static void log_field(uint8_t field_id, const hid_field_t* f) {
     int32_t lmin = f->logical_min < -32768 ? -32768 : f->logical_min > 32767 ? 32767 : f->logical_min;
@@ -428,7 +403,6 @@ static void simagic_init_complete(uint32_t t) {
     }
 }
 
-#if ADAPTER_GPRO
 // ------------------------------------------------------------------ rim rev lights
 // Control transfers to the wheelbase, one at a time. The signatures for the console use the
 // same control pipe and go first. Three failures in a row, or one very slow transfer, stop
@@ -513,7 +487,6 @@ static bool rev_complete(uint8_t daddr, uint8_t idx, uint8_t report_id, uint16_t
     }
     return true;
 }
-#endif
 
 // ------------------------------------------------------------------ TinyUSB host callbacks
 
@@ -657,9 +630,7 @@ void tuh_hid_umount_cb(uint8_t daddr, uint8_t idx) {
         g_input_dirty = true;
         ffb_reset(&g_ffb, FFB_RESET_WHEEL_GONE);
         g_simagic_init.state = SIMAGIC_INIT_IDLE;
-#if ADAPTER_GPRO
         memset(&g_rev, 0, sizeof(g_rev));
-#endif
     }
     if (g_pedals.present && g_pedals.daddr == daddr && g_pedals.idx == idx) {
         g_pedals.present = false;
@@ -677,20 +648,15 @@ static void track_source_buttons(void) {
         bool before = (*byte & mask) != 0;
         if (now != before) {
             *byte = now ? (uint8_t) (*byte | mask) : (uint8_t) (*byte & ~mask);
-#if ADAPTER_BENCH
-            log8(DREC_SRC_BUTTON, (uint8_t) b, now, 0, 0, 0, 0, 0, 0, 0, false);
-#elif ADAPTER_GPRO
             static uint16_t logged;  // presses only: tells which source button to map
             if (now && logged < 150) {
                 logged++;
                 log8(DREC_SRC_BUTTON, (uint8_t) b, 1, 0, 0, 0, 0, 0, 0, 0, true);
             }
-#endif
         }
     }
 }
 
-#if ADAPTER_GPRO
 // Picks the button map of the wheel on the base, also when it is swapped while running.
 static void track_rim(void) {
     if (!input_rim_update(&g_rim, &g_input)) {
@@ -718,18 +684,15 @@ static void track_rim(void) {
         log_rec(DREC_GPRO, GPRO_EV_BUTTON_MAP, d, true);
     }
 }
-#endif
 
 // Logs changes of the six wheel axes (Simagic pedal candidates) with hysteresis,
 // so the ~890 Hz report stream cannot flood the diagnostic log.
 static void note_wheel_axes(void) {
-#if !ADAPTER_BENCH
-    // Once the pedals are assigned, console builds stop logging them: driving would fill
+    // Once the pedals are assigned, stop logging them: driving would fill
     // the flash slot within minutes and hide the authentication records.
     if (CFG_BASE_THROTTLE_AXIS != WHEEL_AXIS_NONE && CFG_BASE_BRAKE_AXIS != WHEEL_AXIS_NONE) {
         return;
     }
-#endif
     int32_t v;
     for (uint8_t i = 0; i < WHEEL_AXIS_COUNT; i++) {
         if (!input_wheel_axis(&g_input, i, &v)) {
@@ -764,9 +727,7 @@ void tuh_hid_report_received_cb(uint8_t daddr, uint8_t idx, uint8_t const* repor
             if (is_wheel) {
                 note_first_input(ROLE_WHEEL, ++g_cnt.wheel_rx, report, len);
                 track_source_buttons();
-#if ADAPTER_GPRO
                 track_rim();
-#endif
                 note_wheel_axes();
             } else {
                 note_first_input(ROLE_PEDALS, ++g_cnt.pedal_rx, report, len);
@@ -798,18 +759,14 @@ void tuh_hid_get_report_complete_cb(uint8_t daddr, uint8_t idx, uint8_t report_i
         auth_complete(&g_auth, report_id, len, now_ms());
         return;
     }
-#if ADAPTER_GPRO
     rev_complete(daddr, idx, report_id, len, now_ms());
-#endif
 }
 
 void tuh_hid_set_report_complete_cb(uint8_t daddr, uint8_t idx, uint8_t report_id, uint8_t report_type, uint16_t len) {
     if (g_auth_dev.present && g_auth_dev.daddr == daddr && g_auth_dev.idx == idx) {
         auth_complete(&g_auth, report_id, len, now_ms());
-#if ADAPTER_GPRO
     } else if (report_type == HID_REPORT_TYPE_FEATURE && rev_complete(daddr, idx, report_id, len, now_ms())) {
         return;
-#endif
     } else if (g_simagic_init.state != SIMAGIC_INIT_IDLE && g_simagic_init.daddr == daddr &&
                g_simagic_init.idx == idx && report_type == HID_REPORT_TYPE_FEATURE) {
         simagic_init_complete(now_ms());
@@ -844,18 +801,14 @@ void tud_mount_cb(void) {
 
 void tud_umount_cb(void) {
     g_console_configured = false;
-#if ADAPTER_GPRO
     gpro_reset(&g_gpro);
-#endif
     ffb_reset(&g_ffb, FFB_RESET_CONSOLE_GONE);
     diag_push_u32(&g_diag, now_ms(), DREC_USB_DEV, 2, g_bus_resets, 0, true);
 }
 
 void tud_suspend_cb(bool remote_wakeup_en) {
     g_suspended = true;
-#if ADAPTER_GPRO
     gpro_reset(&g_gpro);
-#endif
     ffb_reset(&g_ffb, FFB_RESET_SUSPEND);
     diag_push_u32(&g_diag, now_ms(), DREC_USB_DEV, 3, g_bus_resets, remote_wakeup_en, true);
 }
@@ -877,11 +830,9 @@ static void note_console_req(uint8_t report_id, uint8_t type, bool set, uint16_t
 
 uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t report_type, uint8_t* buffer,
     uint16_t reqlen) {
-#if ADAPTER_GPRO
     if (itf != GPRO_ITF_INPUT) {
         return 0;  // the other interfaces have no readable report
     }
-#endif
     (void) itf;
     uint32_t t = now_ms();
     note_console_req(report_id, (uint8_t) report_type, false, reqlen);
@@ -891,18 +842,12 @@ uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t
         return n;
     }
     memset(buffer, 0, reqlen);
-#if ADAPTER_GPRO
     if (report_id == 0x03) {
         memcpy(buffer, gpro_feature_0x03, reqlen < sizeof(gpro_feature_0x03) ? reqlen : sizeof(gpro_feature_0x03));
         return reqlen;
     }
-#endif
-    if (report_id == 0x03) {
-        memcpy(buffer, g29_feature_0x03, reqlen < sizeof(g29_feature_0x03) ? reqlen : sizeof(g29_feature_0x03));
-        return reqlen;
-    }
-    if (report_id == G29_INPUT_REPORT_ID && report_type == HID_REPORT_TYPE_INPUT) {
-        memcpy(buffer, g_report.b, reqlen < G29_INPUT_PAYLOAD_LEN ? reqlen : G29_INPUT_PAYLOAD_LEN);
+    if (report_id == WHEEL_INPUT_REPORT_ID && report_type == HID_REPORT_TYPE_INPUT) {
+        memcpy(buffer, g_report.b, reqlen < WHEEL_INPUT_PAYLOAD_LEN ? reqlen : WHEEL_INPUT_PAYLOAD_LEN);
         return reqlen;
     }
     return reqlen;  // reference returns reqlen bytes for unknown IDs too (zeros here)
@@ -911,7 +856,6 @@ uint16_t tud_hid_get_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t
 void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer,
     uint16_t bufsize) {
     (void) itf;
-#if ADAPTER_GPRO
     if (itf == GPRO_ITF_FFB) {
         // Interrupt OUT: the report ID is still in the buffer. SET_REPORT: put it back.
         if (report_id == 0) {
@@ -927,7 +871,6 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
     if (itf != GPRO_ITF_INPUT) {
         return;  // HID++: never used by the PS5
     }
-#endif
     if (report_id != 0) {
         note_console_req(report_id, (uint8_t) report_type, true, bufsize);
     }
@@ -937,16 +880,12 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
     // Everything else is console output (force feedback, LEDs). It is never forwarded
     // as-is: ffb.c translates steady forces into Simagic packets under the cap.
     g_cnt.console_out++;
-#if ADAPTER_GPRO
-    // G29-style commands that a G PRO does not need: the force comes on interface 2.
+    // 7-byte commands on interface 0: gpro.c reads the rev lights, the force comes on interface 2.
     if (report_id == 0 && bufsize > 1 && buffer[0] == 0x30) {
         gpro_if0_out(&g_gpro, &buffer[1], (uint16_t) (bufsize - 1));
     } else if (report_id == 0x30) {
         gpro_if0_out(&g_gpro, buffer, bufsize);
     }
-#elif CFG_FFB_ENABLED
-    ffb_console_output(&g_ffb, report_id, buffer, bufsize, now_ms());
-#endif
     if (g_cnt.console_out == 1) {
         uint8_t d[8] = { 0 };
         for (uint16_t i = 0; i < 8 && i < bufsize; i++) {
@@ -977,7 +916,6 @@ static void ffb_task(uint32_t t) {
     if (!g_wheel.present || !g_ffb.out_ok) {
         return;
     }
-#if ADAPTER_GPRO
     // The 16-bit force goes through ffb.c's timed override: it keeps the strength cap, and
     // drops to zero by itself if this stops being renewed.
     if (!g_ffb.packet_outstanding && tuh_hid_send_ready(g_wheel.daddr, g_wheel.idx)) {
@@ -986,7 +924,6 @@ static void ffb_task(uint32_t t) {
             ffb_test(&g_ffb, mag, 100, t);
         }
     }
-#endif
     uint8_t* payload = &g_ffb_ctrl_buf[1];
     uint8_t n = ffb_next_packet(&g_ffb, t, payload);
     if (n == 0) {
@@ -1018,7 +955,6 @@ static void ffb_task(uint32_t t) {
 #endif
 }
 
-#if ADAPTER_GPRO
 static uint16_t g_gpro_wheel = 0x8000;  // steering on the wheelbase's own scale
 
 // Interface 2 input: answers to the console's set-up, then the status stream (one report
@@ -1033,7 +969,6 @@ static void gpro_task(void) {
         g_gpro_in_sent++;
     }
 }
-#endif
 
 static void report_task(uint32_t t) {
     // Sync a stale suspended flag: if the device-side stack says we are not
@@ -1050,28 +985,24 @@ static void report_task(uint32_t t) {
         g_input_dirty = false;
         input_build_report(&g_input, &g_input_cfg, &g_report);
         g_hold_pending = input_apply_holds(&g_input, &g_input_cfg, &g_holds, &g_report, t, &g_hold_next_ms);
-#if ADAPTER_GPRO
-        // Same layout as the G29 report, plus an unknown field that is 0xFFFF on a G PRO.
-        g29_set_u16(&g_report, 51, 0xFFFF);
-        g_gpro_wheel = g29_get_u16(&g_report, G29_OFS_WHEEL);
-        g29_set_u16(&g_report, G29_OFS_WHEEL, gpro_scale_steer(&g_gpro, g_gpro_wheel));
-#endif
-        bool ps = g29_get_button(&g_report, G29_BTN_PS);
+        // Unknown field, 0xFFFF on a G PRO.
+        wheel_set_u16(&g_report, 51, 0xFFFF);
+        g_gpro_wheel = wheel_get_u16(&g_report, WHEEL_OFS_WHEEL);
+        wheel_set_u16(&g_report, WHEEL_OFS_WHEEL, gpro_scale_steer(&g_gpro, g_gpro_wheel));
+        bool ps = wheel_get_button(&g_report, WHEEL_BTN_PS);
         if (ps != g_ps_pressed) {
             g_ps_pressed = ps;
             log8(DREC_PS_BUTTON, ps, 6, 0, 0, 0, 0, 0, 0, 0, true);
         }
     }
-#if ADAPTER_GPRO
     memset(&g_last_sent, 0xFF, sizeof(g_last_sent));  // sent at every poll, as rp-wheel-bridge does
-#endif
     if (!g_console_configured || g_suspended || memcmp(&g_report, &g_last_sent, sizeof(g_report)) == 0) {
         return;
     }
     if (!tud_hid_ready()) {
         return;
     }
-    if (tud_hid_report(G29_INPUT_REPORT_ID, g_report.b, G29_INPUT_PAYLOAD_LEN)) {
+    if (tud_hid_report(WHEEL_INPUT_REPORT_ID, g_report.b, WHEEL_INPUT_PAYLOAD_LEN)) {
         g_last_sent = g_report;
         g_cnt.reports_sent++;
     } else {
@@ -1145,7 +1076,6 @@ static void heartbeat_task(uint32_t t) {
     uint8_t lmax, lavg;
     uint16_t mmax;
     ffb_take_window(&g_ffb, &lmax, &lavg, &mmax);
-#if ADAPTER_GPRO
     static uint32_t tx_seen, in_seen;
     gpro_log_window(&g_gpro, g_ffb.tx_packets - tx_seen, g_gpro_in_sent - in_seen, mmax);
     tx_seen = g_ffb.tx_packets;
@@ -1157,7 +1087,6 @@ static void heartbeat_task(uint32_t t) {
             rev_log();
         }
     }
-#endif
     log_u16x4(DREC_HEARTBEAT5, 0, (uint32_t) lmax | ((uint32_t) lavg << 8), mmax, g_ffb.starts, g_ffb.tx_failed, false);
 #endif
 }
@@ -1226,128 +1155,6 @@ static void led_task(uint32_t t) {
     ws2812_set(level, level, level);
 }
 
-#if ADAPTER_BENCH
-// ------------------------------------------------------------------ bench diagnostics (CDC)
-// Line protocol, decoded by tools/adapter_monitor.py:
-//   "L <32 hex>"  one diag record
-//   "S <hex>"     live status snapshot (see bench_status_t)
-// Input: "BOOTSEL" line, or setting 1200 baud, reboots into the USB bootloader.
-
-typedef struct __attribute__((packed)) {
-    uint32_t t_ms;
-    uint8_t flags;
-    uint8_t auth_state;
-    uint8_t valid;  // bit0 steer, 1 hat, 2 throttle, 3 brake, 4 clutch
-    uint8_t reserved;
-    int32_t steer, hat, throttle, brake, clutch;
-    uint8_t src_buttons[WHEEL_MAX_BUTTONS / 8];
-    uint8_t g29_buttons[3];  // payload bytes 4..6
-    uint8_t g29_btn3;        // payload byte 53
-    uint16_t g29_wheel, g29_throttle, g29_brake, g29_clutch;
-    uint32_t reports_sent, wheel_rx, pedal_rx;
-    uint32_t auth_jobs_ok, auth_delivered, auth_jobs_failed;
-    int16_t ffb_mag;   // last magnitude sent to the wheelbase (-10000..10000)
-    uint8_t ffb_flags; // bit0 running, bit1 output format ok, bit2 control-transfer mode, bit3 enabled
-    uint8_t ffb_pct;   // cap
-    uint32_t ffb_rx;   // console FFB commands
-} bench_status_t;
-
-static const char hexdig[] = "0123456789abcdef";
-
-static uint32_t hex_line(char* out, char tag, const uint8_t* p, uint32_t n) {
-    uint32_t k = 0;
-    out[k++] = tag;
-    out[k++] = ' ';
-    for (uint32_t i = 0; i < n; i++) {
-        out[k++] = hexdig[p[i] >> 4];
-        out[k++] = hexdig[p[i] & 15];
-    }
-    out[k++] = '\n';
-    return k;
-}
-
-static void bench_task(uint32_t t) {
-    static uint32_t last_status;
-    static char rx_line[24];
-    static uint8_t rx_len;
-    char line[2 + 2 * sizeof(bench_status_t) + 2];
-
-    while (tud_cdc_available()) {
-        int c = tud_cdc_read_char();
-        if (c == '\n' || c == '\r') {
-            rx_line[rx_len] = 0;
-            if (strcmp(rx_line, "BOOTSEL") == 0) {
-                reset_usb_boot(0, 0);
-            } else if (strncmp(rx_line, "FFBTEST ", 8) == 0) {
-                // Raw magnitude -10000..10000 before the cap, 600 ms, invert not applied.
-                int v = atoi(&rx_line[8]);
-                ffb_test(&g_ffb, (int16_t) (v > 10000 ? 10000 : v < -10000 ? -10000 : v), 600, t);
-                log8(DREC_FFB, 100, (uint8_t) v, (uint8_t) ((uint16_t) v >> 8), 0, 0, 0, 0, 0, 0, true);
-            }
-            rx_len = 0;
-        } else if (rx_len < sizeof(rx_line) - 1) {
-            rx_line[rx_len++] = (char) c;
-        }
-    }
-
-    // Records stay in the RAM ring until a terminal has the port open (DTR set);
-    // TinyUSB's CDC FIFO overwrites itself while nobody is reading.
-    diag_rec_t r;
-    while (tud_cdc_connected() && tud_cdc_write_available() >= 2 + 32 + 1 && diag_live_peek(&g_diag, &r)) {
-        uint32_t n = hex_line(line, 'L', (const uint8_t*) &r, sizeof(r));
-        tud_cdc_write(line, n);
-        diag_live_consume(&g_diag);
-    }
-
-    if ((uint32_t) (t - last_status) >= 50 && tud_cdc_write_available() >= (int) (2 + 2 * sizeof(bench_status_t) + 1)) {
-        last_status = t;
-        bench_status_t s;
-        memset(&s, 0, sizeof(s));
-        s.t_ms = t;
-        s.flags = heartbeat_flags();
-        s.auth_state = (uint8_t) g_auth.ds;
-        // Locals, not &s.field: the struct is packed and the M0+ faults on unaligned words.
-        int32_t steer = 0, hat = 0, thr = 0, brk = 0, clu = 0;
-        if (input_raw_steer(&g_input, &steer)) s.valid |= 0x01;
-        if (input_raw_hat(&g_input, &hat)) s.valid |= 0x02;
-        if (input_raw_throttle(&g_input, &thr)) s.valid |= 0x04;
-        if (input_raw_brake(&g_input, &brk)) s.valid |= 0x08;
-        if (input_raw_clutch(&g_input, &clu)) s.valid |= 0x10;
-        s.steer = steer;
-        s.hat = hat;
-        s.throttle = thr;
-        s.brake = brk;
-        s.clutch = clu;
-        memcpy(s.src_buttons, g_src_buttons, sizeof(s.src_buttons));
-        memcpy(s.g29_buttons, &g_report.b[G29_OFS_BTN0], 3);
-        s.g29_btn3 = g_report.b[G29_OFS_BTN3];
-        s.g29_wheel = g29_get_u16(&g_report, G29_OFS_WHEEL);
-        s.g29_throttle = g29_get_u16(&g_report, G29_OFS_THROTTLE);
-        s.g29_brake = g29_get_u16(&g_report, G29_OFS_BRAKE);
-        s.g29_clutch = g29_get_u16(&g_report, G29_OFS_CLUTCH);
-        s.reports_sent = g_cnt.reports_sent;
-        s.wheel_rx = g_cnt.wheel_rx;
-        s.pedal_rx = g_cnt.pedal_rx;
-        s.auth_jobs_ok = g_auth.jobs_ok;
-        s.auth_delivered = g_auth.delivered;
-        s.auth_jobs_failed = g_auth.jobs_failed;
-        s.ffb_mag = g_ffb.sent_mag;
-        s.ffb_flags = (uint8_t) (g_ffb.running | (g_ffb.out_ok << 1) | (g_ffb_use_control << 2) | (CFG_FFB_ENABLED << 3));
-        s.ffb_pct = g_ffb.strength_percent;
-        s.ffb_rx = g_ffb.rx_cmds;
-        uint32_t n = hex_line(line, 'S', (const uint8_t*) &s, sizeof(s));
-        tud_cdc_write(line, n);
-    }
-    tud_cdc_write_flush();
-}
-
-void tud_cdc_line_coding_cb(uint8_t itf, cdc_line_coding_t const* coding) {
-    (void) itf;
-    if (coding->bit_rate == 1200) {
-        reset_usb_boot(0, 0);
-    }
-}
-#endif
 
 // ------------------------------------------------------------------ main
 
@@ -1357,17 +1164,13 @@ int main(void) {
     gpio_put(LED_PIN, 0);  // WS2812 data line idles low
 
     diag_init(&g_diag);
-    g_diag.live_enabled = ADAPTER_BENCH;
+    g_diag.live_enabled = false;
     auth_init(&g_auth, auth_event, NULL);
-#if ADAPTER_GPRO
     // The direction is applied in gpro.c: ffb.c's timed override ignores its own setting.
     ffb_init(&g_ffb, CFG_GPRO_STRENGTH_PERCENT, false, ffb_event, NULL);
     gpro_init(&g_gpro, CFG_GPRO_FFB_INVERT, CFG_GPRO_TF_GAIN_PERCENT, CFG_GPRO_TF_LIMIT_PERCENT, CFG_BASE_ROTATION_DEGREES,
         gpro_event, NULL);
-#else
-    ffb_init(&g_ffb, CFG_FFB_STRENGTH_PERCENT, CFG_FFB_INVERT, ffb_event, NULL);
-#endif
-    g29_report_neutral(&g_report);
+    wheel_report_neutral(&g_report);
     memset(&g_last_sent, 0xFF, sizeof(g_last_sent));
 
     // Prepare this boot's flash log slot before USB starts (erasing takes ~0.6 s).
@@ -1404,17 +1207,12 @@ int main(void) {
         simagic_init_task(t);
         report_task(t);
         ffb_task(t);
-#if ADAPTER_GPRO
         gpro_task();
         rev_task(t);
-#endif
         port_event_task();
         port_phy_task(t);
         heartbeat_task(t);
         led_task(t);
-#if ADAPTER_BENCH
-        bench_task(t);
-#endif
         diag_flash_service(&g_diag, t);
         watchdog_update();
     }

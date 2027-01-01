@@ -20,19 +20,13 @@ include_directories(${FW} ${FW}/../config ${CMAKE_CURRENT_LIST_DIR})
 
 add_library(fwcore STATIC
     ${FW}/auth.c ${FW}/crc32.c ${FW}/devices.c ${FW}/diag.c
-    ${FW}/g29.c ${FW}/hid_desc.c ${FW}/input_map.c ${FW}/ffb.c)
+    ${FW}/wheel_report.c ${FW}/hid_desc.c ${FW}/input_map.c ${FW}/ffb.c ${FW}/gpro.c ${FW}/gpro_desc.c)
 
-foreach(t test_hid_g29 test_input_routing test_auth test_diag test_ffb)
+foreach(t test_hid_report test_input_routing test_auth test_diag test_ffb test_gpro)
     add_executable(${t} ${t}.c)
     target_link_libraries(${t} fwcore)
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
-
-# G PRO trial build: its own code, and auth.c compiled as in that build.
-add_executable(test_gpro test_gpro.c ${FW}/gpro.c ${FW}/gpro_desc.c ${FW}/auth.c ${FW}/crc32.c
-    ${FW}/g29.c ${FW}/hid_desc.c ${FW}/ffb.c)
-target_compile_definitions(test_gpro PRIVATE ADAPTER_GPRO=1)
-add_test(NAME test_gpro COMMAND test_gpro)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

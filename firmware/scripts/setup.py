@@ -3,7 +3,7 @@
 
 Installs everything under the project directory:
   .tools/arm-gnu-toolchain   Arm GNU Toolchain 14.2.Rel1 (SHA-256 verified)
-  .venv/                     Python venv with pinned cmake, ninja, hidapi, pyserial, cryptography
+  .venv/                     Python venv with pinned cmake, ninja, hidapi, cryptography
   deps/<name>                Source dependencies at the exact commits in deps.lock
   .tools/picotool            picotool 2.3.1 (UF2 conversion, BOOTSEL readout). macOS/Linux:
                              built from the pinned source. Windows: Raspberry Pi's official

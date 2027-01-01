@@ -25,7 +25,7 @@ Our changes to M4xi's files are also offered under the MIT licence, which does n
 
 | Project | Used here | Licence |
 | --- | --- | --- |
-| [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-adapter) | G29 descriptors and replies (`g29.c`, `usb_descriptors.c`), through M4xi | [MIT](licenses/wheel-adapter-MIT.txt) |
+| [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-adapter) | input report layout and authentication reply (`wheel_report.c`, `wheel_report.h`), through M4xi | [MIT](licenses/wheel-adapter-MIT.txt) |
 | [ghj1214kr/rp-wheel-bridge](https://github.com/ghj1214kr/rp-wheel-bridge) | G PRO USB identity (`gpro_desc.c`, `gpro_usb.c`) | MIT or Apache-2.0, used under [MIT](licenses/rp-wheel-bridge-MIT.txt) |
 | [raspberrypi/pico-sdk](https://github.com/raspberrypi/pico-sdk) | `pico_sdk_import.cmake`; linked into the `.uf2` | [BSD-3-Clause](licenses/pico-sdk-BSD-3-Clause.txt) |
 | [TinyUSB, jfedor2's version](https://github.com/jfedor2/tinyusb) | excerpt in `firmware/patches/`; linked into the `.uf2` | [MIT](licenses/tinyusb-MIT.txt) |
@@ -77,7 +77,7 @@ Nos modifications des fichiers de M4xi sont aussi proposées sous licence MIT, s
 
 | Projet | Repris ici | Licence |
 | --- | --- | --- |
-| [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-adapter) | descripteurs et réponses du G29 (`g29.c`, `usb_descriptors.c`), via M4xi | [MIT](licenses/wheel-adapter-MIT.txt) |
+| [jfedor2/wheel-adapter](https://github.com/jfedor2/wheel-adapter) | format du rapport d'entrée et réponse d'authentification (`wheel_report.c`, `wheel_report.h`), via M4xi | [MIT](licenses/wheel-adapter-MIT.txt) |
 | [ghj1214kr/rp-wheel-bridge](https://github.com/ghj1214kr/rp-wheel-bridge) | identité USB du G PRO (`gpro_desc.c`, `gpro_usb.c`) | MIT ou Apache-2.0, utilisé sous [MIT](licenses/rp-wheel-bridge-MIT.txt) |
 | [raspberrypi/pico-sdk](https://github.com/raspberrypi/pico-sdk) | `pico_sdk_import.cmake` ; lié dans le `.uf2` | [BSD-3-Clause](licenses/pico-sdk-BSD-3-Clause.txt) |
 | [TinyUSB, version de jfedor2](https://github.com/jfedor2/tinyusb) | extrait dans `firmware/patches/` ; lié dans le `.uf2` | [MIT](licenses/tinyusb-MIT.txt) |

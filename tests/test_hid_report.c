@@ -1,44 +1,44 @@
-// HID descriptor parser and console-facing G29 report sizes/offsets.
+// HID descriptor parser and console-facing report sizes/offsets.
 #include "fixtures.h"
-#include "g29.h"
+#include "gpro.h"
 #include "hid_desc.h"
 #include "test_util.h"
+#include "wheel_report.h"
 
-#define G29D g29_hid_report_desc, G29_HID_REPORT_DESC_LEN
+#define IF0D gpro_if0_report_desc, GPRO_IF0_DESC_LEN
 
-static void test_g29_report_sizes(void) {
-    CHECK_EQ(G29_HID_REPORT_DESC_LEN, 160);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_INPUT, 1), G29_INPUT_PAYLOAD_LEN * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_OUTPUT, 5), 31 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 3), 47 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 0xF0), 63 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 0xF1), 63 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 0xF2), 15 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 0xF3), 7 * 8);
-    CHECK_EQ(hid_desc_report_bits(G29D, HID_RPT_FEATURE, 0xF4), 0);
+static void test_report_sizes(void) {
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_INPUT, 1), WHEEL_INPUT_PAYLOAD_LEN * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_OUTPUT, 5), 31 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 3), 47 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 0xF0), 63 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 0xF1), 63 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 0xF2), 15 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 0xF3), 7 * 8);
+    CHECK_EQ(hid_desc_report_bits(IF0D, HID_RPT_FEATURE, 0xF4), 0);
     // Fixed replies cover the declared feature sizes.
-    CHECK_EQ(sizeof(g29_feature_0x03), 47);  // = declared feature report 3 size
-    CHECK_EQ(sizeof(g29_feature_0xf3), 7);
-    CHECK_EQ(g29_feature_0xf3[1], 0x38);  // 56-byte pages
-    CHECK_EQ(g29_feature_0xf3[2], 0x38);
+    CHECK_EQ(sizeof(gpro_feature_0x03), 47);  // = declared feature report 3 size
+    CHECK_EQ(sizeof(wheel_feature_0xf3), 7);
+    CHECK_EQ(wheel_feature_0xf3[1], 0x38);  // 56-byte pages
+    CHECK_EQ(wheel_feature_0xf3[2], 0x38);
 }
 
 // The report builder's bit positions must agree with what the descriptor declares.
-static void test_g29_button_bits_match_descriptor(void) {
-    static const g29_button_t order[14] = {
-        G29_BTN_SQUARE, G29_BTN_CROSS, G29_BTN_CIRCLE, G29_BTN_TRIANGLE, G29_BTN_L1, G29_BTN_R1, G29_BTN_L2,
-        G29_BTN_R2, G29_BTN_SHARE, G29_BTN_OPTIONS, G29_BTN_L3, G29_BTN_R3, G29_BTN_PS, G29_BTN_TOUCHPAD,
+static void test_button_bits_match_descriptor(void) {
+    static const wheel_button_t order[13] = {
+        WHEEL_BTN_SQUARE, WHEEL_BTN_CROSS, WHEEL_BTN_CIRCLE, WHEEL_BTN_TRIANGLE, WHEEL_BTN_L1, WHEEL_BTN_R1, WHEEL_BTN_L2,
+        WHEEL_BTN_R2, WHEEL_BTN_SHARE, WHEEL_BTN_OPTIONS, WHEEL_BTN_L3, WHEEL_BTN_R3, WHEEL_BTN_PS,
     };
     uint16_t ofs[16];
-    CHECK_EQ(hid_desc_button_offsets(G29D, 1, ofs, 16), 14);
-    for (int i = 0; i < 14; i++) {
-        g29_report_t r;
+    CHECK_EQ(hid_desc_button_offsets(IF0D, 1, ofs, 16), 13);
+    for (int i = 0; i < 13; i++) {
+        wheel_report_t r;
         memset(&r, 0, sizeof(r));
-        g29_set_button(&r, order[i], true);
+        wheel_set_button(&r, order[i], true);
         uint32_t v = 0;
         CHECK(hid_extract_bits(r.b, sizeof(r.b), ofs[i], 1, &v));
         CHECK_EQ(v, 1);
-        CHECK(g29_get_button(&r, order[i]));
+        CHECK(wheel_get_button(&r, order[i]));
         // and nothing else in the first 7 bytes
         int bits = 0;
         for (int b = 0; b < 7 * 8; b++) {
@@ -47,27 +47,27 @@ static void test_g29_button_bits_match_descriptor(void) {
         CHECK_EQ(bits, 1);
     }
     hid_field_t hat;
-    CHECK(hid_desc_find_usage(G29D, HID_RPT_INPUT, HID_PAGE_GENERIC_DESKTOP, HID_USAGE_GD_HAT, &hat));
-    CHECK_EQ(hat.bit_offset, G29_OFS_BTN0 * 8);
+    CHECK(hid_desc_find_usage(IF0D, HID_RPT_INPUT, HID_PAGE_GENERIC_DESKTOP, HID_USAGE_GD_HAT, &hat));
+    CHECK_EQ(hat.bit_offset, WHEEL_OFS_BTN0 * 8);
     CHECK_EQ(hat.bit_size, 4);
     CHECK(hat.flags & HID_FLAG_NULL_STATE);
 }
 
-static void test_g29_neutral(void) {
-    g29_report_t r;
-    g29_report_neutral(&r);
-    CHECK_EQ(r.b[G29_OFS_LX], 0x80);
-    CHECK_EQ(r.b[G29_OFS_RY], 0x80);
-    CHECK_EQ(g29_get_dpad(&r), G29_DPAD_NEUTRAL);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 0x8000);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
-    CHECK(!g29_get_button(&r, G29_BTN_PS));
-    // Offsets equal the reference g29_report_t (packed struct, 63 bytes).
-    CHECK_EQ(G29_OFS_WHEEL, 4 + 3 + 35);
-    CHECK_EQ(G29_OFS_BTN3, G29_OFS_GEARS + 3);
-    CHECK_EQ(G29_OFS_BTN3 + 1 + 9, G29_INPUT_PAYLOAD_LEN);
+static void test_neutral(void) {
+    wheel_report_t r;
+    wheel_report_neutral(&r);
+    CHECK_EQ(r.b[WHEEL_OFS_LX], 0x80);
+    CHECK_EQ(r.b[WHEEL_OFS_RY], 0x80);
+    CHECK_EQ(wheel_get_dpad(&r), WHEEL_DPAD_NEUTRAL);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 0x8000);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_PS));
+    // Offsets equal the reference report (packed struct, 63 bytes).
+    CHECK_EQ(WHEEL_OFS_WHEEL, 4 + 3 + 35);
+    CHECK_EQ(WHEEL_OFS_BTN3, WHEEL_OFS_GEARS + 3);
+    CHECK_EQ(WHEEL_OFS_BTN3 + 1 + 9, WHEEL_INPUT_PAYLOAD_LEN);
 }
 
 static void test_parser_logical_max_rule(void) {
@@ -135,9 +135,9 @@ static void test_simagic_doc_layout_parses(void) {
 }
 
 int main(void) {
-    RUN(test_g29_report_sizes);
-    RUN(test_g29_button_bits_match_descriptor);
-    RUN(test_g29_neutral);
+    RUN(test_report_sizes);
+    RUN(test_button_bits_match_descriptor);
+    RUN(test_neutral);
     RUN(test_parser_logical_max_rule);
     RUN(test_parser_malformed_and_push_pop);
     RUN(test_simagic_doc_layout_parses);

@@ -21,7 +21,7 @@ KNOWN = {
     (0x0483, 0xA3BE): "VRS DFP pedals",
     (0x0FD9, 0x0063): "Stream Deck Mini",
     (0x8087, 0x1024): "additional HID (unverified)",
-    (0x046D, 0xC260): "this adapter (G29 identity)",
+    (0x046D, 0xC269): "this adapter",
 }
 
 
@@ -52,7 +52,7 @@ def list_cmd(show_all, dump_dir):
     if os.name == "nt" and found:
         print("Windows: one line per top-level collection. Report descriptors are rebuilt by hidapi from")
         print("Windows' parsed data: same reports, but not byte-identical to the device's descriptor. For")
-        print("exact bytes use the bench firmware's capture (adapter_log.py --descriptors) or macOS/Linux.\n")
+        print("exact bytes use the adapter's log (adapter_log.py --descriptors) or macOS/Linux.\n")
     for d in found:
         key = (d["vendor_id"], d["product_id"])
         print("%04X:%04X %-28s itf=%-2d usage=%04X:%04X %r %r" % (

@@ -1,4 +1,4 @@
-// Rig input (Simagic wheel + VRS pedals) -> G29 input report (pure C).
+// Rig input (Simagic wheel + VRS pedals) -> console input report (pure C).
 #ifndef INPUT_MAP_H
 #define INPUT_MAP_H
 
@@ -6,18 +6,18 @@
 #include <stdint.h>
 
 #include "devices.h"
-#include "g29.h"
+#include "wheel_report.h"
 
 typedef struct {
     uint8_t source_button;  // 1-based
-    g29_button_t target;
+    wheel_button_t target;
     uint8_t min_hold_ms;    // 0 = report exactly as the source; >0 = keep short pulses visible
 } button_map_entry_t;
 
 // Per-target hold timers for button_map_entry_t.min_hold_ms.
 typedef struct {
-    uint32_t until[G29_BTN_COUNT];
-    bool active[G29_BTN_COUNT];
+    uint32_t until[WHEEL_BTN_COUNT];
+    bool active[WHEEL_BTN_COUNT];
 } input_holds_t;
 
 typedef struct {
@@ -79,13 +79,13 @@ bool input_wheel_button(const input_state_t* s, uint16_t n);
 // One of the six extra wheel axes (WHEEL_AXIS_* index); false when absent.
 bool input_wheel_axis(const input_state_t* s, uint8_t idx, int32_t* v);
 
-// Builds the full G29 report. Missing sources give neutral values.
-void input_build_report(const input_state_t* s, const input_config_t* cfg, g29_report_t* out);
+// Builds the full console report. Missing sources give neutral values.
+void input_build_report(const input_state_t* s, const input_config_t* cfg, wheel_report_t* out);
 
 // Applies min_hold_ms: a press of a source with a hold time keeps its (non-dpad)
 // target pressed until now + hold. Returns true while a hold is running and sets
 // *next_ms to when the report must be rebuilt.
-bool input_apply_holds(const input_state_t* s, const input_config_t* cfg, input_holds_t* h, g29_report_t* out,
+bool input_apply_holds(const input_state_t* s, const input_config_t* cfg, input_holds_t* h, wheel_report_t* out,
     uint32_t now_ms, uint32_t* next_ms);
 
 // Raw source values for diagnostics; return false when unavailable.

@@ -1,6 +1,6 @@
 // PS4/PS5 controller-authentication bridge (pure state machine, no SDK calls).
 //
-// Console side (G29 HID feature reports, answered synchronously from tud callbacks):
+// Console side (HID feature reports, answered synchronously from tud callbacks):
 //   GET 0xF3  reset / page sizes        -> fixed reply, as the reference adapter
 //   SET 0xF0  nonce page 0..4 (63 B)    -> stored verbatim
 //   GET 0xF2  signing status            -> 0x10 busy / 0x00 ready (+CRC32)
@@ -122,7 +122,7 @@ void auth_init(auth_t* a, auth_event_cb_t ev, void* ev_ctx);
 void auth_set_device_present(auth_t* a, bool present, uint32_t now_ms);
 
 // Capability of the mounted auth controller: true if it exposes feature report
-// F3 (the 7-byte "reset signature" report, as on the G29/Hori 0087). Call before
+// F3 (the 7-byte "reset signature" report, as on the Hori 0087). Call before
 // auth_set_device_present(true). When false (e.g. Hori OCTA 0F0D:0163), the
 // downstream flow starts at SET F0 instead of GET F3; the controller is assumed
 // to reset its signature state on a fresh nonce.

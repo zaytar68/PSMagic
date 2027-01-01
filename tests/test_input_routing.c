@@ -1,4 +1,4 @@
-// Input mapping (Simagic/VRS -> G29) and downstream device routing decisions.
+// Input mapping (Simagic/VRS -> console report) and downstream device routing decisions.
 #include "devices.h"
 #include "adapter_config.h"
 #include "captured_descriptors.h"
@@ -8,11 +8,11 @@
 #include "test_util.h"
 
 static const button_map_entry_t MAP[] = {
-    { 6, G29_BTN_PS, 0 },
-    { 13, G29_BTN_R1, 0 },
-    { 1, G29_BTN_CROSS, 0 },
-    { 20, G29_BTN_DPAD_UP, 0 },
-    { 21, G29_BTN_DPAD_RIGHT, 0 },
+    { 6, WHEEL_BTN_PS, 0 },
+    { 13, WHEEL_BTN_R1, 0 },
+    { 1, WHEEL_BTN_CROSS, 0 },
+    { 20, WHEEL_BTN_DPAD_UP, 0 },
+    { 21, WHEEL_BTN_DPAD_RIGHT, 0 },
 };
 static const input_config_t CFG = { MAP, sizeof(MAP) / sizeof(MAP[0]), false, true,
     WHEEL_AXIS_NONE, WHEEL_AXIS_NONE, WHEEL_AXIS_NONE, true };
@@ -73,91 +73,91 @@ static void test_scale(void) {
 static void test_neutral_without_sources(void) {
     input_state_t s;
     setup(&s);
-    g29_report_t r;
+    wheel_report_t r;
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 0x8000);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
-    CHECK_EQ(g29_get_dpad(&r), G29_DPAD_NEUTRAL);
-    CHECK(!g29_get_button(&r, G29_BTN_PS));
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 0x8000);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
+    CHECK_EQ(wheel_get_dpad(&r), WHEEL_DPAD_NEUTRAL);
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_PS));
 }
 
 static void test_steering_full_resolution(void) {
     input_state_t s;
     setup(&s);
     uint8_t p[39];
-    g29_report_t r;
+    wheel_report_t r;
     const uint16_t vals[] = { 0, 1, 32767, 32768, 40000, 65534, 65535 };
     for (unsigned i = 0; i < sizeof(vals) / sizeof(vals[0]); i++) {
         simagic_packet(p, vals[i], 8, NULL, 0);
         CHECK(input_wheel_report(&s, p, 39));
         input_build_report(&s, &CFG, &r);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), vals[i]);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), vals[i]);
     }
     input_config_t inv = CFG;
     inv.steer_invert = true;
     simagic_packet(p, 1000, 8, NULL, 0);
     CHECK(input_wheel_report(&s, p, 39));
     input_build_report(&s, &inv, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 65535 - 1000);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 65535 - 1000);
 }
 
 static void test_hat_and_dpad_buttons(void) {
     input_state_t s;
     setup(&s);
     uint8_t p[39];
-    g29_report_t r;
+    wheel_report_t r;
     for (uint8_t h = 0; h < 8; h++) {
         simagic_packet(p, 32768, h, NULL, 0);
         input_wheel_report(&s, p, 39);
         input_build_report(&s, &CFG, &r);
-        CHECK_EQ(g29_get_dpad(&r), h);
+        CHECK_EQ(wheel_get_dpad(&r), h);
     }
     simagic_packet(p, 32768, 8, NULL, 0);  // null state
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_dpad(&r), G29_DPAD_NEUTRAL);
+    CHECK_EQ(wheel_get_dpad(&r), WHEEL_DPAD_NEUTRAL);
     simagic_packet(p, 32768, 15, NULL, 0);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_dpad(&r), G29_DPAD_NEUTRAL);
+    CHECK_EQ(wheel_get_dpad(&r), WHEEL_DPAD_NEUTRAL);
     const int up_right[] = { 20, 21 };
     simagic_packet(p, 32768, 8, up_right, 2);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_dpad(&r), 1);  // north-east from mapped buttons
+    CHECK_EQ(wheel_get_dpad(&r), 1);  // north-east from mapped buttons
 }
 
 static void test_ps_button_independent(void) {
     input_state_t s;
     setup(&s);
     uint8_t p[39], v[64];
-    g29_report_t r;
+    wheel_report_t r;
     vrs_packet(v, 0, 30000, 50000);
     CHECK(input_pedal_report(&s, v, 64));
     const int b6[] = { 6 };
     simagic_packet(p, 12345, 2, b6, 1);
     CHECK(input_wheel_report(&s, p, 39));
     input_build_report(&s, &CFG, &r);
-    CHECK(g29_get_button(&r, G29_BTN_PS));
-    CHECK(!g29_get_button(&r, G29_BTN_R1));
-    CHECK(!g29_get_button(&r, G29_BTN_CROSS));
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 12345);  // driving values untouched by PS
-    CHECK_EQ(g29_get_dpad(&r), 2);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 65535 - 50000);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 65535 - 30000);
+    CHECK(wheel_get_button(&r, WHEEL_BTN_PS));
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_R1));
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_CROSS));
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 12345);  // driving values untouched by PS
+    CHECK_EQ(wheel_get_dpad(&r), 2);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 65535 - 50000);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 65535 - 30000);
     const int b13[] = { 13 };
     simagic_packet(p, 12345, 2, b13, 1);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &CFG, &r);
-    CHECK(!g29_get_button(&r, G29_BTN_PS));
-    CHECK(g29_get_button(&r, G29_BTN_R1));
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_PS));
+    CHECK(wheel_get_button(&r, WHEEL_BTN_R1));
     CHECK(input_wheel_button(&s, 13));
     CHECK(!input_wheel_button(&s, 6));
     // An unmapped source button changes nothing in the report.
     const int b50[] = { 50 };
-    g29_report_t r0;
+    wheel_report_t r0;
     simagic_packet(p, 12345, 2, NULL, 0);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &CFG, &r0);
@@ -171,27 +171,27 @@ static void test_pedals(void) {
     input_state_t s;
     setup(&s);
     uint8_t v[64];
-    g29_report_t r;
+    wheel_report_t r;
     vrs_packet(v, 40000, 0, 0);  // released; X (clutch source) ignored
     CHECK(input_pedal_report(&s, v, 64));
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
     vrs_packet(v, 0, 65535, 0);  // full brake only (Y)
     input_pedal_report(&s, v, 64);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
     vrs_packet(v, 0, 0, 65535);  // full throttle only (Z)
     input_pedal_report(&s, v, 64);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
     input_config_t falling = CFG;
     falling.pedals_rise_when_pressed = false;
     input_build_report(&s, &falling, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
 }
 
 // Pedals plugged into the wheelbase (P1000 on an Alpha EVO): 12-bit axes of the wheel report.
@@ -203,7 +203,7 @@ static void test_base_pedals(void) {
           != LAYOUT_UNUSABLE);
     CHECK_EQ(s.wheel_layout.axis_count, 6);
     s.wheel_layout_ok = true;
-    g29_report_t r;
+    wheel_report_t r;
     for (uint8_t ax = 0; ax < WHEEL_AXIS_COUNT; ax++) {
         input_config_t cfg = CFG;
         cfg.base_throttle_axis = ax;
@@ -213,9 +213,9 @@ static void test_base_pedals(void) {
         p[12] = 0x0F;  // hat at rest
         CHECK(input_wheel_report(&s, p, 64));
         input_build_report(&s, &cfg, &r);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
         uint16_t ofs = s.wheel_layout.axes[ax].bit_offset;
         CHECK_EQ(s.wheel_layout.axes[ax].bit_size, 12);
         for (uint16_t b = ofs; b < ofs + 12; b++) {
@@ -223,26 +223,26 @@ static void test_base_pedals(void) {
         }
         CHECK(input_wheel_report(&s, p, 64));
         input_build_report(&s, &cfg, &r);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0);  // only this pedal moves
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 0x8000);
-        CHECK_EQ(g29_get_dpad(&r), G29_DPAD_NEUTRAL);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0);  // only this pedal moves
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 0x8000);
+        CHECK_EQ(wheel_get_dpad(&r), WHEEL_DPAD_NEUTRAL);
         cfg.base_throttle_axis = WHEEL_AXIS_NONE;
         input_build_report(&s, &cfg, &r);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
         input_config_t falling = cfg;
         falling.base_clutch_axis = ax;
         falling.base_pedals_rise_when_pressed = false;
         input_build_report(&s, &falling, &r);
-        CHECK_EQ(g29_get_u16(&r, G29_OFS_CLUTCH), 0xFFFF);
+        CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_CLUTCH), 0xFFFF);
     }
     // Losing the base releases every pedal.
     input_config_t cfg = CFG;
     cfg.base_throttle_axis = WHEEL_AXIS_SLIDER;
     input_wheel_lost(&s);
     input_build_report(&s, &cfg, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
 }
 
 static void test_four_way_hat_of_real_wheel(void) {
@@ -259,13 +259,13 @@ static void test_four_way_hat_of_real_wheel(void) {
     uint8_t mm;
     CHECK(wheel_layout_from_desc(desc, sizeof(desc), &s.wheel_layout, &mm) != LAYOUT_UNUSABLE);
     s.wheel_layout_ok = true;
-    const uint8_t expect[5] = { 0, 2, 4, 6, G29_DPAD_NEUTRAL };
+    const uint8_t expect[5] = { 0, 2, 4, 6, WHEEL_DPAD_NEUTRAL };
     for (uint8_t v = 0; v <= 4; v++) {
         uint8_t p[4] = { 1, 0x00, 0x80, v };
         CHECK(input_wheel_report(&s, p, 4));
-        g29_report_t r;
+        wheel_report_t r;
         input_build_report(&s, &CFG, &r);
-        CHECK_EQ(g29_get_dpad(&r), expect[v]);
+        CHECK_EQ(wheel_get_dpad(&r), expect[v]);
     }
 }
 
@@ -273,7 +273,7 @@ static void test_reject_and_loss(void) {
     input_state_t s;
     setup(&s);
     uint8_t p[39];
-    g29_report_t r;
+    wheel_report_t r;
     simagic_packet(p, 1000, 8, NULL, 0);
     CHECK(input_wheel_report(&s, p, 39));
     uint8_t bad[39];
@@ -283,18 +283,18 @@ static void test_reject_and_loss(void) {
     CHECK(!input_wheel_report(&s, bad, 39));
     CHECK(!input_wheel_report(&s, p, 20));  // short
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 1000);  // previous values kept
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 1000);  // previous values kept
     input_wheel_lost(&s);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_WHEEL), 0x8000);  // neutral after removal
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_WHEEL), 0x8000);  // neutral after removal
     CHECK(!input_wheel_report(&s, p, 39));  // no layout until re-mounted
     uint8_t v[64];
     vrs_packet(v, 0, 65535, 65535);
     CHECK(input_pedal_report(&s, v, 64));
     input_pedal_lost(&s);
     input_build_report(&s, &CFG, &r);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_THROTTLE), 0xFFFF);
-    CHECK_EQ(g29_get_u16(&r, G29_OFS_BRAKE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_THROTTLE), 0xFFFF);
+    CHECK_EQ(wheel_get_u16(&r, WHEEL_OFS_BRAKE), 0xFFFF);
 }
 
 static void test_layout_validation(void) {
@@ -370,42 +370,42 @@ static void test_port_expectations(void) {
 }
 
 static void test_min_hold_for_encoder_pulses(void) {
-    static const button_map_entry_t HMAP[] = { { 30, G29_BTN_DIAL_UP, 50 }, { 13, G29_BTN_R1, 0 } };
+    static const button_map_entry_t HMAP[] = { { 30, WHEEL_BTN_DIAL_UP, 50 }, { 13, WHEEL_BTN_R1, 0 } };
     const input_config_t cfg = { HMAP, 2, false, true, WHEEL_AXIS_NONE, WHEEL_AXIS_NONE, WHEEL_AXIS_NONE, true };
     input_state_t s;
     setup(&s);
     input_holds_t h;
     memset(&h, 0, sizeof(h));
     uint8_t p[39];
-    g29_report_t r;
+    wheel_report_t r;
     uint32_t next = 0;
     const int enc[] = { 30 };
     simagic_packet(p, 32768, 8, enc, 1);  // 3 ms encoder pulse
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &cfg, &r);
     CHECK(input_apply_holds(&s, &cfg, &h, &r, 1000, &next));
-    CHECK(g29_get_button(&r, G29_BTN_DIAL_UP));
+    CHECK(wheel_get_button(&r, WHEEL_BTN_DIAL_UP));
     CHECK_EQ(next, 1050);
     simagic_packet(p, 32768, 8, NULL, 0);  // released after 3 ms
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &cfg, &r);
     CHECK(input_apply_holds(&s, &cfg, &h, &r, 1003, &next));
-    CHECK(g29_get_button(&r, G29_BTN_DIAL_UP));  // still visible to the console
+    CHECK(wheel_get_button(&r, WHEEL_BTN_DIAL_UP));  // still visible to the console
     input_build_report(&s, &cfg, &r);
     CHECK(!input_apply_holds(&s, &cfg, &h, &r, 1050, &next));
-    CHECK(!g29_get_button(&r, G29_BTN_DIAL_UP));  // released after the hold
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_DIAL_UP));  // released after the hold
     // Entries without a hold are untouched (paddle released immediately).
     const int paddle[] = { 13 };
     simagic_packet(p, 32768, 8, paddle, 1);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &cfg, &r);
     input_apply_holds(&s, &cfg, &h, &r, 2000, &next);
-    CHECK(g29_get_button(&r, G29_BTN_R1));
+    CHECK(wheel_get_button(&r, WHEEL_BTN_R1));
     simagic_packet(p, 32768, 8, NULL, 0);
     input_wheel_report(&s, p, 39);
     input_build_report(&s, &cfg, &r);
     CHECK(!input_apply_holds(&s, &cfg, &h, &r, 2001, &next));
-    CHECK(!g29_get_button(&r, G29_BTN_R1));
+    CHECK(!wheel_get_button(&r, WHEEL_BTN_R1));
 }
 
 static void test_captured_real_descriptors(void) {
@@ -434,19 +434,19 @@ static void test_captured_real_descriptors(void) {
 }
 
 // The shipped map must be usable on the real wheel: valid source numbers, no source
-// driving two G29 controls, PS on source 6 and a Cross for PS5 user selection.
+// driving two console controls, PS on source 6 and a Cross for PS5 user selection.
 static void test_shipped_button_map(void) {
     static const button_map_entry_t map[] = { CFG_BUTTON_MAP };
     const unsigned n = sizeof(map) / sizeof(map[0]);
     bool ps6 = false, cross = false;
     for (unsigned i = 0; i < n; i++) {
         CHECK(map[i].source_button >= 1 && map[i].source_button <= 116);
-        CHECK(map[i].target > G29_BTN_NONE && map[i].target < G29_BTN_COUNT);
+        CHECK(map[i].target > WHEEL_BTN_NONE && map[i].target < WHEEL_BTN_COUNT);
         for (unsigned k = i + 1; k < n; k++) {
             CHECK(map[i].source_button != map[k].source_button);
         }
-        ps6 |= map[i].source_button == 6 && map[i].target == G29_BTN_PS;
-        cross |= map[i].target == G29_BTN_CROSS;
+        ps6 |= map[i].source_button == 6 && map[i].target == WHEEL_BTN_PS;
+        cross |= map[i].target == WHEEL_BTN_CROSS;
     }
     CHECK(ps6);
     CHECK(cross);
@@ -456,17 +456,17 @@ static void test_shipped_button_map(void) {
 static void test_shipped_button_map_330(void) {
     static const button_map_entry_t map[] = { CFG_BUTTON_MAP_330 };
     const unsigned n = sizeof(map) / sizeof(map[0]);
-    bool ps1 = false, seen[G29_BTN_COUNT] = { false };
+    bool ps1 = false, seen[WHEEL_BTN_COUNT] = { false };
     CHECK_EQ(n, 21);
     for (unsigned i = 0; i < n; i++) {
         CHECK(map[i].source_button >= 1 && map[i].source_button <= 116);
-        CHECK(map[i].target > G29_BTN_NONE && map[i].target < G29_BTN_COUNT);
+        CHECK(map[i].target > WHEEL_BTN_NONE && map[i].target < WHEEL_BTN_COUNT);
         CHECK(!seen[map[i].target]);
         seen[map[i].target] = true;
         for (unsigned k = i + 1; k < n; k++) {
             CHECK(map[i].source_button != map[k].source_button);
         }
-        ps1 |= map[i].source_button == 1 && map[i].target == G29_BTN_PS;
+        ps1 |= map[i].source_button == 1 && map[i].target == WHEEL_BTN_PS;
     }
     CHECK(ps1);
 }

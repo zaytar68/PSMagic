@@ -83,8 +83,6 @@ py firmware\scripts\build.py
 
 The tests run first, then the build. The file to flash is `firmware\dist\ps5-adapter-gpro-0.2.5.uf2`.
 
-The other files in that folder (`console`, `console-noffb` and `bench`) present the older G29 wheel, without TrueForce. They are no longer maintained here.
-
 ---
 
 # 2. Flashage et compilation
@@ -169,5 +167,3 @@ py firmware\scripts\build.py
 ```
 
 Les tests se lancent d'abord, puis la compilation. Le fichier à flasher est `firmware\dist\ps5-adapter-gpro-0.2.5.uf2`.
-
-Les autres fichiers du dossier (`console`, `console-noffb` et `bench`) présentent l'ancien volant G29, sans TrueForce. Ils ne sont plus suivis ici.

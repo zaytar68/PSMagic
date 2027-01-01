@@ -4,7 +4,7 @@
 //   - the flash sink persists records into a per-boot slot of the Pico's flash,
 //     so a console session survives the power loss when the adapter is unplugged
 //     from the PS5 (read back in BOOTSEL mode with picotool: no new boot happens);
-//   - the live sink (bench build only) streams them over a CDC serial port.
+//   - the live sink (off in this firmware) can stream them elsewhere.
 // A slow consumer loses the oldest records (counted), never blocks the producer.
 #ifndef DIAG_H
 #define DIAG_H
@@ -24,7 +24,7 @@ _Static_assert(sizeof(diag_rec_t) == 16, "diag record must be 16 bytes");
 
 // Keep in sync with tools/adapter_log.py.
 typedef enum {
-    DREC_BOOT = 1,         // a: variant (0 console, 1 bench, 2 G PRO trial), d0-3 boot counter, d4 reset reason, d5 clk MHz, d6-7 fw version
+    DREC_BOOT = 1,         // a: variant (2 G PRO; 0 and 1: earlier builds), d0-3 boot counter, d4 reset reason, d5 clk MHz, d6-7 fw version
     DREC_PORT_EVENT,       // a: rhport (1 = port A, 2 = port B), d0 1=attach 0=remove, d2-5 event count on that root port (incl. hub children)
     DREC_DEV_MOUNT,        // a: daddr, d0 rhport, d1 hub addr, d2 hub port, d3 speed, d4-5 vid, d6-7 pid
     DREC_DEV_ROLE,         // a: daddr, d0 role, d1 topology ok, d2 expected rhport, d3 expected behind hub
@@ -47,7 +47,7 @@ typedef enum {
     DREC_HEARTBEAT3,       // a: 0, d0-1 flash dropped, d2-3 live dropped, d4-5 report send busy, d6-7 input rejects
     DREC_ERROR,            // a: code, d0-7 detail
     DREC_LOG_FULL,         // flash slot full; last record of a slot
-    DREC_FFB,              // a: ffb_event_t (100 = bench test), d0 arg, d1-4 value
+    DREC_FFB,              // a: ffb_event_t (100 = timed test), d0 arg, d1-4 value
     DREC_HEARTBEAT4,       // a: bit0 running bit1 format ok bit2 control mode, d0-1 console cmds, d2-3 packets sent, d4-5 unsupported, d6-7 max gap ms
     DREC_HEARTBEAT5,       // window: d0 max |console level| (0..127), d1 avg |level|, d2-3 max |sent magnitude|, d4-5 starts, d6-7 tx failed
     DREC_SIMAGIC_INIT,     // a: event (1 start, 2 magic sent, 3 magic ack, 4 adv sent, 5 adv ack, 6 done, 7 timeout retry, 8 failed), d0 state, d1 retries
@@ -55,7 +55,7 @@ typedef enum {
     DREC_AXIS,             // a: wheel axis index (0=Y 1=Z 2=Rx 3=Ry 4=Rz 5=Slider), d0-1 raw value, d2-3 delta vs last logged value
     DREC_RJCT_DUMP,        // first rejected report per report id: a: role, d0-1 len, d2..d7 first six bytes (report id included)
     DREC_CTRL_REQ,         // first control SETUP per unique request: a: seq low byte, d0 bmRequestType, d1 bRequest, d2-3 wValue, d4-5 wIndex, d6-7 wLength
-    DREC_GPRO,             // G PRO trial build only: a: gpro_event_t, d as described in gpro.h
+    DREC_GPRO,             // a: gpro_event_t, d as described in gpro.h
 } diag_type_t;
 
 // Heartbeat flag bits.
@@ -81,7 +81,7 @@ typedef struct __attribute__((packed)) {
     uint16_t rec_size;
     uint32_t boot_counter;
     uint32_t fw_version;
-    uint8_t variant;  // 0 console build, 1 bench build, 2 G PRO trial build
+    uint8_t variant;  // 2 G PRO (0 and 1: earlier builds)
     uint8_t reset_reason;
     uint16_t clk_mhz;
     uint32_t slot_size;

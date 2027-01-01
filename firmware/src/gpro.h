@@ -1,8 +1,5 @@
 // Console-facing Logitech G PRO (PlayStation mode, 046D:C269): force feedback interface.
 //
-// TRIAL BUILD ONLY (ADAPTER_GPRO=1, target ps5_adapter_gpro). The G29 builds do not
-// contain any of this.
-//
 // What the console sees and sends (hardware findings of others, not yet of this rig):
 //   ghj1214kr/rp-wheel-bridge docs/ps5.md, docs/drivehub.md (MIT/Apache-2.0): identity,
 //     GT7's set-up sequence, 16-bit force ~770 times per second, TRUEFORCE samples;
@@ -120,7 +117,7 @@ void gpro_reset(gpro_t* g);
 // Interface 2 output report, report ID included. Short packets are allowed.
 void gpro_ffb_out(gpro_t* g, const uint8_t* buf, uint16_t len, uint32_t now_ms);
 
-// Interface 0 output report 0x30 (G29-style commands), report ID excluded. The rev lights
+// Interface 0 output report 0x30 (7-byte wheel commands), report ID excluded. The rev lights
 // are kept for gpro_rev_report(), the rest is only logged.
 void gpro_if0_out(gpro_t* g, const uint8_t* cmd, uint16_t len);
 

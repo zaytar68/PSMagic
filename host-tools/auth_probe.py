@@ -3,7 +3,7 @@
 
   auth_probe.py --target hori      Hori 0F0D:0087 plugged straight into this computer:
                                    proves whether this controller signs at all.
-  auth_probe.py --target adapter   the adapter (046D:C260, console or bench build) with the
+  auth_probe.py --target adapter   the adapter (046D:C269) with the
                                    Hori on port A: exercises the adapter's forwarding path
                                    exactly as the console drives it.
 
@@ -19,7 +19,7 @@ import struct
 import sys
 import time
 
-TARGETS = {"hori": (0x0F0D, 0x0087), "adapter": (0x046D, 0xC260)}
+TARGETS = {"hori": (0x0F0D, 0x0087), "adapter": (0x046D, 0xC269)}
 NONCE_LEN = 256
 PAGE_DATA = 56
 
@@ -110,7 +110,7 @@ def not_found_hint():
     if sys.platform == "darwin":
         return "macOS may ask for Input Monitoring permission"
     if os.name == "nt":
-        return "check that tools/hid_probe.py lists it"
+        return "check that host-tools/hid_probe.py lists it"
     return "Linux: the hidraw device needs read/write permission, e.g. via a udev rule"
 
 
@@ -120,7 +120,7 @@ def open_target(vid, pid):
     if not cands:
         return None, None
     # Windows opens one handle per top-level collection; the auth reports live in the
-    # vendor collection (usage page 0xFFF0 on the G29). Try that first, then any
+    # vendor collection (usage page 0xFFF0 on the adapter). Try that first, then any
     # collection whose report descriptor declares feature report 0xF0.
     cands.sort(key=lambda d: 0 if d.get("usage_page") == 0xFFF0 else 1)
     for info in cands:

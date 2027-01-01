@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""Builds all firmware variants, runs the host tests and writes dist/ with checksums.
-  dist/ps5-adapter-console-<ver>.uf2         for the PS5, force feedback on (capped)
-  dist/ps5-adapter-console-noffb-<ver>.uf2   for the PS5, no torque to the wheelbase
-  dist/ps5-adapter-bench-<ver>.uf2           PC bench only (adds a CDC diagnostics port)
-  dist/ps5-adapter-gpro-<ver>.uf2     for the PS5: Logitech G PRO with TRUEFORCE
+"""Builds the firmware, runs the host tests and writes dist/ with checksums.
+  dist/ps5-adapter-gpro-<ver>.uf2   for the PS5: Logitech G PRO with TRUEFORCE
 
 Run scripts/setup.py first. Works on macOS, Linux and Windows:
   macOS/Linux:  python3 scripts/build.py
@@ -31,12 +28,9 @@ from common import (ARM_BIN, ARM_DIR, ARM_GCC, ARM_SIZE, CMAKE, CTEST, EXE, ROOT
 BUILD = Path(os.environ.get("PS5_ADAPTER_BUILD", str(ROOT / "build")))
 
 VARIANTS = [  # build target -> dist name
-    ("ps5_adapter_console", "ps5-adapter-console"),
-    ("ps5_adapter_console_noffb", "ps5-adapter-console-noffb"),
-    ("ps5_adapter_bench", "ps5-adapter-bench"),
     ("ps5_adapter_gpro", "ps5-adapter-gpro"),
 ]
-ELF_KEPT = ("ps5_adapter_console", "ps5_adapter_bench")
+ELF_KEPT = ("ps5_adapter_gpro",)
 
 
 def same_path(a, b):

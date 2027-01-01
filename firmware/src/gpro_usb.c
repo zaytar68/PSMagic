@@ -1,4 +1,4 @@
-// USB descriptors of the G PRO trial build (replaces usb_descriptors.c in that target).
+// USB descriptors presented on the native USB port: Logitech G PRO.
 //
 // Layout and strings as presented by DriveHub, accepted by a PS5 (ghj1214kr/rp-wheel-bridge
 // docs/drivehub.md), typos included. The serial number is a placeholder.

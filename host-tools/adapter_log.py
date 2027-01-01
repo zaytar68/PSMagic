@@ -4,7 +4,7 @@
 Sources:
   * a flash dump read in BOOTSEL mode (tools/pull_log.py), which contains one slot
     per boot of the adapter, so a PS5 session survives unplugging the adapter;
-  * live "L <hex>" lines from the bench build (tools/adapter_monitor.py).
+  * live "L <hex>" lines recorded with earlier builds.
 
 Usage:
   adapter_log.py DUMP.bin               list the boots stored in the dump

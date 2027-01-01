@@ -1,7 +1,7 @@
-// G PRO trial build: descriptors, GT7's set-up exchange, 16-bit force and TRUEFORCE.
+// G PRO: descriptors, GT7's set-up exchange, 16-bit force and TRUEFORCE.
 #include "auth.h"
 #include "ffb.h"
-#include "g29.h"
+#include "wheel_report.h"
 #include "gpro.h"
 #include "hid_desc.h"
 #include "test_util.h"
@@ -252,7 +252,7 @@ static void test_force(void) {
     stream(&g, 0x0000, 0, 0, 2);
     CHECK(gpro_take_mag(&g, 2, &m));
     CHECK_EQ(m, -10000);
-    stream(&g, 0x8000 + 40, 0, 0, 3);  // far below one 8-bit step of the G29 (258)
+    stream(&g, 0x8000 + 40, 0, 0, 3);  // far below one 8-bit force step (258)
     CHECK(gpro_take_mag(&g, 3, &m));
     CHECK_EQ(m, 12);
     CHECK(gpro_take_mag(&g, 200, &m));   // held between packets
@@ -274,7 +274,7 @@ static void test_force(void) {
 
 // The invert setting means the same in both paths (the consoles' signs differ: see
 // CFG_GPRO_FFB_INVERT).
-static void test_direction_equals_g29(void) {
+static void test_direction_matches_ffb(void) {
     for (int inv = 0; inv < 2; inv++) {
         ffb_t f;
         ffb_init(&f, 100, inv, NULL, NULL);
@@ -426,7 +426,7 @@ int main(void) {
     RUN(test_status_steering);
     RUN(test_buffer_fill);
     RUN(test_force);
-    RUN(test_direction_equals_g29);
+    RUN(test_direction_matches_ffb);
     RUN(test_trueforce);
     RUN(test_cap);
     RUN(test_steering_range);

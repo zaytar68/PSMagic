@@ -45,45 +45,33 @@ pico_sdk_init()
 
 set(ADAPTER_SOURCES
     src/main.c
-    src/usb_descriptors.c
     src/auth.c
     src/crc32.c
     src/devices.c
     src/diag.c
-    src/g29.c
+    src/wheel_report.c
     src/hid_desc.c
     src/input_map.c
     src/ffb.c
+    src/gpro.c
+    src/gpro_desc.c
+    src/gpro_usb.c
 )
 
-function(add_adapter_variant TARGET BENCH FFB)
-    add_executable(${TARGET} ${ADAPTER_SOURCES})
-    target_include_directories(${TARGET} PRIVATE src config)
-    target_compile_definitions(${TARGET} PRIVATE ADAPTER_BENCH=${BENCH} ADAPTER_FFB=${FFB})
-    target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Wno-unused-parameter)
-    target_link_libraries(${TARGET}
-        pico_stdlib
-        hardware_flash
-        hardware_watchdog
-        tinyusb_device
-        tinyusb_host
-        tinyusb_pico_pio_usb
-    )
-    # Whole image runs from SRAM: flash log writes cannot stall USB interrupts.
-    pico_set_binary_type(${TARGET} copy_to_ram)
-    pico_enable_stdio_uart(${TARGET} 0)
-    pico_enable_stdio_usb(${TARGET} 0)
-    pico_add_extra_outputs(${TARGET})
-endfunction()
-
-add_adapter_variant(ps5_adapter_console 0 1)        # for the PS5, force feedback on (capped)
-add_adapter_variant(ps5_adapter_console_noffb 0 0)  # for the PS5, no torque to the wheelbase
-add_adapter_variant(ps5_adapter_bench 1 1)          # PC bench only: CDC diagnostics port + FFB self-test
-
-# Trial build: presents a Logitech G PRO with TRUEFORCE instead of the G29 (src/gpro.h).
-set(ADAPTER_SOURCES_G29 ${ADAPTER_SOURCES})
-list(REMOVE_ITEM ADAPTER_SOURCES src/usb_descriptors.c)
-list(APPEND ADAPTER_SOURCES src/gpro.c src/gpro_desc.c src/gpro_usb.c)
-add_adapter_variant(ps5_adapter_gpro 0 1)
-target_compile_definitions(ps5_adapter_gpro PRIVATE ADAPTER_GPRO=1)
-set(ADAPTER_SOURCES ${ADAPTER_SOURCES_G29})
+# For the PS5: presents a Logitech G PRO with TRUEFORCE (src/gpro.h).
+add_executable(ps5_adapter_gpro ${ADAPTER_SOURCES})
+target_include_directories(ps5_adapter_gpro PRIVATE src config)
+target_compile_options(ps5_adapter_gpro PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_libraries(ps5_adapter_gpro
+    pico_stdlib
+    hardware_flash
+    hardware_watchdog
+    tinyusb_device
+    tinyusb_host
+    tinyusb_pico_pio_usb
+)
+# Whole image runs from SRAM: flash log writes cannot stall USB interrupts.
+pico_set_binary_type(ps5_adapter_gpro copy_to_ram)
+pico_enable_stdio_uart(ps5_adapter_gpro 0)
+pico_enable_stdio_usb(ps5_adapter_gpro 0)
+pico_add_extra_outputs(ps5_adapter_gpro)

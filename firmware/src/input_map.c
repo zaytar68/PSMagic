@@ -1,4 +1,4 @@
-// Rig input -> G29 input report. See input_map.h.
+// Rig input -> console input report. See input_map.h.
 #include "input_map.h"
 
 #include <string.h>
@@ -136,7 +136,7 @@ static uint8_t hat_to_dpad(const hid_field_t* f, int32_t v) {
     if (positions == 4 && d >= 0 && d <= 3) {
         return (uint8_t) (d * 2);  // 4-way (Simagic 0483:0522: logical 0..3, 0..270 deg): N E S W
     }
-    return G29_DPAD_NEUTRAL;  // null state (outside the logical range)
+    return WHEEL_DPAD_NEUTRAL;  // null state (outside the logical range)
 }
 
 static uint8_t buttons_to_dpad(bool up, bool right, bool down, bool left) {
@@ -158,7 +158,7 @@ static uint8_t buttons_to_dpad(bool up, bool right, bool down, bool left) {
     if (left) {
         return 6;
     }
-    return G29_DPAD_NEUTRAL;
+    return WHEEL_DPAD_NEUTRAL;
 }
 
 static uint16_t pedal_value(const uint8_t* payload, uint16_t len, const hid_field_t* f, bool rise_when_pressed) {
@@ -178,8 +178,8 @@ static uint16_t base_pedal_value(const input_state_t* s, uint8_t axis, bool rise
     return pedal_value(s->wheel_payload, s->wheel_len, &s->wheel_layout.axes[axis], rise_when_pressed);
 }
 
-void input_build_report(const input_state_t* s, const input_config_t* cfg, g29_report_t* out) {
-    g29_report_neutral(out);
+void input_build_report(const input_state_t* s, const input_config_t* cfg, wheel_report_t* out) {
+    wheel_report_neutral(out);
 
     if (s->wheel_valid) {
         int32_t v;
@@ -188,9 +188,9 @@ void input_build_report(const input_state_t* s, const input_config_t* cfg, g29_r
             if (cfg->steer_invert) {
                 w = (uint16_t) (0xFFFF - w);
             }
-            g29_set_u16(out, G29_OFS_WHEEL, w);
+            wheel_set_u16(out, WHEEL_OFS_WHEEL, w);
         }
-        uint8_t dir = G29_DPAD_NEUTRAL;
+        uint8_t dir = WHEEL_DPAD_NEUTRAL;
         if (s->wheel_layout.hat.present && hid_extract(s->wheel_payload, s->wheel_len, &s->wheel_layout.hat, &v)) {
             dir = hat_to_dpad(&s->wheel_layout.hat, v);
         }
@@ -201,37 +201,37 @@ void input_build_report(const input_state_t* s, const input_config_t* cfg, g29_r
                 continue;
             }
             switch (e->target) {
-                case G29_BTN_DPAD_UP: up = true; break;
-                case G29_BTN_DPAD_RIGHT: right = true; break;
-                case G29_BTN_DPAD_DOWN: down = true; break;
-                case G29_BTN_DPAD_LEFT: left = true; break;
-                default: g29_set_button(out, e->target, true); break;
+                case WHEEL_BTN_DPAD_UP: up = true; break;
+                case WHEEL_BTN_DPAD_RIGHT: right = true; break;
+                case WHEEL_BTN_DPAD_DOWN: down = true; break;
+                case WHEEL_BTN_DPAD_LEFT: left = true; break;
+                default: wheel_set_button(out, e->target, true); break;
             }
         }
-        if (dir == G29_DPAD_NEUTRAL) {
+        if (dir == WHEEL_DPAD_NEUTRAL) {
             dir = buttons_to_dpad(up, right, down, left);
         }
-        g29_set_dpad(out, dir);
+        wheel_set_dpad(out, dir);
 
         bool rise = cfg->base_pedals_rise_when_pressed;
-        g29_set_u16(out, G29_OFS_THROTTLE, base_pedal_value(s, cfg->base_throttle_axis, rise));
-        g29_set_u16(out, G29_OFS_BRAKE, base_pedal_value(s, cfg->base_brake_axis, rise));
-        g29_set_u16(out, G29_OFS_CLUTCH, base_pedal_value(s, cfg->base_clutch_axis, rise));
+        wheel_set_u16(out, WHEEL_OFS_THROTTLE, base_pedal_value(s, cfg->base_throttle_axis, rise));
+        wheel_set_u16(out, WHEEL_OFS_BRAKE, base_pedal_value(s, cfg->base_brake_axis, rise));
+        wheel_set_u16(out, WHEEL_OFS_CLUTCH, base_pedal_value(s, cfg->base_clutch_axis, rise));
     }
 
     if (s->pedal_valid) {
-        g29_set_u16(out, G29_OFS_THROTTLE, pedal_value(s->pedal_payload, s->pedal_len, &s->pedal_layout.z, cfg->pedals_rise_when_pressed));
-        g29_set_u16(out, G29_OFS_BRAKE, pedal_value(s->pedal_payload, s->pedal_len, &s->pedal_layout.y, cfg->pedals_rise_when_pressed));
+        wheel_set_u16(out, WHEEL_OFS_THROTTLE, pedal_value(s->pedal_payload, s->pedal_len, &s->pedal_layout.z, cfg->pedals_rise_when_pressed));
+        wheel_set_u16(out, WHEEL_OFS_BRAKE, pedal_value(s->pedal_payload, s->pedal_len, &s->pedal_layout.y, cfg->pedals_rise_when_pressed));
         // VRS clutch is not mapped (CFG_CLUTCH_ENABLED is 0): the base clutch, if any, is kept.
     }
 }
 
-bool input_apply_holds(const input_state_t* s, const input_config_t* cfg, input_holds_t* h, g29_report_t* out,
+bool input_apply_holds(const input_state_t* s, const input_config_t* cfg, input_holds_t* h, wheel_report_t* out,
     uint32_t now_ms, uint32_t* next_ms) {
     bool pending = false;
     for (uint8_t i = 0; i < cfg->map_len; i++) {
         const button_map_entry_t* e = &cfg->map[i];
-        if (e->min_hold_ms == 0 || e->target >= G29_BTN_COUNT || e->target >= G29_BTN_DPAD_UP) {
+        if (e->min_hold_ms == 0 || e->target >= WHEEL_BTN_COUNT || e->target >= WHEEL_BTN_DPAD_UP) {
             continue;
         }
         if (input_wheel_button(s, e->source_button)) {
@@ -239,12 +239,12 @@ bool input_apply_holds(const input_state_t* s, const input_config_t* cfg, input_
             h->active[e->target] = true;
         }
     }
-    for (int t = 0; t < G29_BTN_COUNT; t++) {
+    for (int t = 0; t < WHEEL_BTN_COUNT; t++) {
         if (!h->active[t]) {
             continue;
         }
         if ((int32_t) (h->until[t] - now_ms) > 0) {
-            g29_set_button(out, (g29_button_t) t, true);
+            wheel_set_button(out, (wheel_button_t) t, true);
             if (!pending || (int32_t) (h->until[t] - *next_ms) < 0) {
                 *next_ms = h->until[t];
             }

@@ -1,4 +1,4 @@
-// Force feedback: console (Logitech G29 "classic" 7-byte commands) -> Simagic
+// Force feedback: console (Logitech "classic" 7-byte commands) -> Simagic
 // wheelbase (new firmware, >= v159), pure C state machine.
 //
 // Console side (facts from jfedor2/wheel-adapter and bilgon32/ps5-wheel-adapter,
@@ -88,7 +88,7 @@ typedef struct {
     uint32_t last_cmd_ms;
     bool any_cmd;
 
-    // test override (bench only): magnitude in -10000..10000 before the cap, 0 = off
+    // timed override (how gpro.c's force is applied): magnitude in -10000..10000 before the cap, 0 = off
     bool test_active;
     int16_t test_mag;
     uint32_t test_until_ms;
@@ -128,7 +128,7 @@ void ffb_console_output(ffb_t* f, uint8_t report_id, const uint8_t* buf, uint16_
 // Clears all forces (console gone, suspend, wheelbase gone, boot) and queues stops.
 void ffb_reset(ffb_t* f, ffb_reset_t reason);
 
-// Bench self-test: apply mag (-10000..10000, before the cap) for duration_ms.
+// Timed override: apply mag (-10000..10000, before the cap) for duration_ms.
 void ffb_test(ffb_t* f, int16_t mag, uint32_t duration_ms, uint32_t now_ms);
 
 // Signed console force in -127..127 from the playing steady slots (after invert).

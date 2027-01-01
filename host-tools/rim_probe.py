@@ -189,7 +189,7 @@ def config_block(m):
     for key, p in m.items():
         hold = 50 if p["ms"] is not None and p["ms"] < HOLD_BELOW_MS and not key.startswith("DPAD") else 0
         if len(p["buttons"]) == 1:
-            lines.append("    { %d, G29_BTN_%s, %d }," % (p["buttons"][0], key, hold))
+            lines.append("    { %d, WHEEL_BTN_%s, %d }," % (p["buttons"][0], key, hold))
         else:
             lines.append("    // %s : à vérifier, %s" % (key, p))
     return "\n".join(lines)

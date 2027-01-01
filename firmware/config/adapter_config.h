@@ -2,70 +2,69 @@
 //
 // Status of each setting:
 //   [spec]     given by the owner
-//   [measure]  must be confirmed on the real rig (tools/adapter_monitor.py, docs/TEST_PLAN.md)
+//   [measure]  must be confirmed on the real rig (host-tools/rim_probe.py, host-tools/pull_log.py)
 #ifndef ADAPTER_CONFIG_H
 #define ADAPTER_CONFIG_H
 
 #include "devices.h"
-#include "g29.h"
+#include "wheel_report.h"
 
 // ------------------------------------------------------------------ buttons
-// { Simagic source button (1-based HID Button usage), G29 control [, min hold ms] }
+// { Simagic source button (1-based HID Button usage), console control [, min hold ms] }
 // Several sources may drive the same target (logical OR). The optional third value
 // keeps a short press (rotary encoder pulse) visible to the console for that long;
-// the wizard suggests it only for controls it measured as short pulses.
+// use it only for controls measured as short pulses.
 //
-// Only the [spec] entries are known. Run `tools/adapter_monitor.py --wizard` with the
-// bench build: it asks for each GT7 function in turn, suggests a GT Neo control for
-// it, and prints a replacement block. See docs/GT7_SETUP.md.
+// To record another wheel, run host-tools/rim_probe.py with the base on the PC: it asks
+// for each function in turn and prints a replacement block.
 #define CFG_BUTTON_MAP                                                              \
     /* Second wizard run on the owner's GT Neo, 2026-11-18 (measured press in ms). */  \
-    { 6, G29_BTN_PS, 0 },          /* [spec] 140 */                                   \
-    { 10, G29_BTN_CROSS, 50 },     /* 36: short tap measured, held 50 ms */           \
-    { 9, G29_BTN_CIRCLE, 0 },      /* 160 */                                          \
-    { 13, G29_BTN_R1, 0 },         /* [spec] right shift paddle, 156 */               \
-    { 14, G29_BTN_L1, 0 },         /* left shift paddle, 120 */                       \
-    { 7, G29_BTN_TRIANGLE, 0 },    /* 172 */                                          \
-    { 4, G29_BTN_SQUARE, 0 },      /* 144 */                                          \
-    { 18, G29_BTN_SHARE, 0 },      /* owner's choice, 2027-01-01 (was Enter) */        \
-    { 12, G29_BTN_DIAL_UP, 0 },    /* 176 */                                          \
-    { 11, G29_BTN_DIAL_DOWN, 0 },  /* 176 */                                          \
-    { 33, G29_BTN_PLUS, 0 },       /* 176 */                                          \
-    { 34, G29_BTN_MINUS, 0 },      /* 176 */                                          \
-    { 17, G29_BTN_L2, 0 },         /* 176 */                                          \
-    { 23, G29_BTN_R2, 0 },         /* 176 */                                          \
-    { 38, G29_BTN_L3, 0 },         /* 176 */                                          \
-    { 37, G29_BTN_R3, 0 },         /* 176 */                                          \
-    { 29, G29_BTN_DPAD_UP, 0 },    /* 36 (holds are not applied to D-pad targets) */   \
-    { 30, G29_BTN_DPAD_RIGHT, 0 }, /* 140 */                                          \
-    { 28, G29_BTN_DPAD_DOWN, 0 },  /* 140 */                                          \
-    { 25, G29_BTN_DPAD_LEFT, 0 },  /* 108 */                                          \
-    { 26, G29_BTN_OPTIONS, 0 },    /* Start / pause, owner's choice, 2027-01-01 */
+    { 6, WHEEL_BTN_PS, 0 },          /* [spec] 140 */                                   \
+    { 10, WHEEL_BTN_CROSS, 50 },     /* 36: short tap measured, held 50 ms */           \
+    { 9, WHEEL_BTN_CIRCLE, 0 },      /* 160 */                                          \
+    { 13, WHEEL_BTN_R1, 0 },         /* [spec] right shift paddle, 156 */               \
+    { 14, WHEEL_BTN_L1, 0 },         /* left shift paddle, 120 */                       \
+    { 7, WHEEL_BTN_TRIANGLE, 0 },    /* 172 */                                          \
+    { 4, WHEEL_BTN_SQUARE, 0 },      /* 144 */                                          \
+    { 18, WHEEL_BTN_SHARE, 0 },      /* owner's choice, 2027-01-01 (was Enter) */        \
+    { 12, WHEEL_BTN_DIAL_UP, 0 },    /* 176 */                                          \
+    { 11, WHEEL_BTN_DIAL_DOWN, 0 },  /* 176 */                                          \
+    { 33, WHEEL_BTN_PLUS, 0 },       /* 176 */                                          \
+    { 34, WHEEL_BTN_MINUS, 0 },      /* 176 */                                          \
+    { 17, WHEEL_BTN_L2, 0 },         /* 176 */                                          \
+    { 23, WHEEL_BTN_R2, 0 },         /* 176 */                                          \
+    { 38, WHEEL_BTN_L3, 0 },         /* 176 */                                          \
+    { 37, WHEEL_BTN_R3, 0 },         /* 176 */                                          \
+    { 29, WHEEL_BTN_DPAD_UP, 0 },    /* 36 (holds are not applied to D-pad targets) */   \
+    { 30, WHEEL_BTN_DPAD_RIGHT, 0 }, /* 140 */                                          \
+    { 28, WHEEL_BTN_DPAD_DOWN, 0 },  /* 140 */                                          \
+    { 25, WHEEL_BTN_DPAD_LEFT, 0 },  /* 108 */                                          \
+    { 26, WHEEL_BTN_OPTIONS, 0 },    /* Start / pause, owner's choice, 2027-01-01 */
 
-// G PRO build only: a second map, used when the owner's 330 mm wheel (Neo X hub) is on the
+// A second map, used when the owner's 330 mm wheel (Neo X hub) is on the
 // base. Recorded with host-tools/rim_probe.py, 2027-01-01. CFG_BUTTON_MAP is the GT Neo's.
 #define CFG_BUTTON_MAP_330                                                          \
-    { 1, G29_BTN_PS, 0 },                                                           \
-    { 4, G29_BTN_CROSS, 0 },                                                        \
-    { 3, G29_BTN_CIRCLE, 0 },                                                       \
-    { 8, G29_BTN_TRIANGLE, 0 },                                                     \
-    { 7, G29_BTN_SQUARE, 0 },                                                       \
-    { 13, G29_BTN_R1, 0 },         /* right shift paddle */                         \
-    { 14, G29_BTN_L1, 0 },         /* left shift paddle */                          \
-    { 26, G29_BTN_OPTIONS, 0 },                                                     \
-    { 18, G29_BTN_SHARE, 0 },                                                       \
-    { 29, G29_BTN_DPAD_UP, 0 },                                                     \
-    { 30, G29_BTN_DPAD_RIGHT, 0 },                                                  \
-    { 28, G29_BTN_DPAD_DOWN, 0 },                                                   \
-    { 25, G29_BTN_DPAD_LEFT, 0 },                                                   \
-    { 6, G29_BTN_L2, 0 },                                                           \
-    { 2, G29_BTN_R2, 0 },                                                           \
-    { 17, G29_BTN_L3, 0 },                                                          \
-    { 23, G29_BTN_R3, 0 },                                                          \
-    { 11, G29_BTN_DIAL_UP, 50 },   /* 47: encoder pulse, held 50 ms */              \
-    { 12, G29_BTN_DIAL_DOWN, 50 }, /* 50 */                                         \
-    { 38, G29_BTN_PLUS, 50 },      /* 48 */                                         \
-    { 37, G29_BTN_MINUS, 50 },     /* 50 */
+    { 1, WHEEL_BTN_PS, 0 },                                                           \
+    { 4, WHEEL_BTN_CROSS, 0 },                                                        \
+    { 3, WHEEL_BTN_CIRCLE, 0 },                                                       \
+    { 8, WHEEL_BTN_TRIANGLE, 0 },                                                     \
+    { 7, WHEEL_BTN_SQUARE, 0 },                                                       \
+    { 13, WHEEL_BTN_R1, 0 },         /* right shift paddle */                         \
+    { 14, WHEEL_BTN_L1, 0 },         /* left shift paddle */                          \
+    { 26, WHEEL_BTN_OPTIONS, 0 },                                                     \
+    { 18, WHEEL_BTN_SHARE, 0 },                                                       \
+    { 29, WHEEL_BTN_DPAD_UP, 0 },                                                     \
+    { 30, WHEEL_BTN_DPAD_RIGHT, 0 },                                                  \
+    { 28, WHEEL_BTN_DPAD_DOWN, 0 },                                                   \
+    { 25, WHEEL_BTN_DPAD_LEFT, 0 },                                                   \
+    { 6, WHEEL_BTN_L2, 0 },                                                           \
+    { 2, WHEEL_BTN_R2, 0 },                                                           \
+    { 17, WHEEL_BTN_L3, 0 },                                                          \
+    { 23, WHEEL_BTN_R3, 0 },                                                          \
+    { 11, WHEEL_BTN_DIAL_UP, 50 },   /* 47: encoder pulse, held 50 ms */              \
+    { 12, WHEEL_BTN_DIAL_DOWN, 50 }, /* 50 */                                         \
+    { 38, WHEEL_BTN_PLUS, 50 },      /* 48 */                                         \
+    { 37, WHEEL_BTN_MINUS, 50 },     /* 50 */
 
 // Byte 28 of the base's input report 1 (report ID included) tells the two wheels apart:
 // measured twice each on the owner's base, 2027-01-01; 0 while no wheel is connected. Its
@@ -75,11 +74,11 @@
 
 // ------------------------------------------------------------------ axes
 // Steering: Simagic Generic-Desktop X, scaled linearly from its logical range to
-// 0..65535 (0 = full left on the G29). Set to 1 if the measured direction is reversed.
+// 0..65535 (0 = full left). Set to 1 if the measured direction is reversed.
 #define CFG_STEER_INVERT 0  // confirmed 2026-11-18: anticlockwise lowers the reading (0 = left)
 
-// Pedals: VRS Z -> throttle, VRS Y -> brake [spec]. The G29 reports 0xFFFF released
-// and 0 fully pressed. CFG_PEDALS_RISE_WHEN_PRESSED = 1 means the VRS value grows as
+// Pedals: VRS Z -> throttle, VRS Y -> brake [spec]. The console expects 0xFFFF
+// released and 0 fully pressed. CFG_PEDALS_RISE_WHEN_PRESSED = 1 means the VRS value grows as
 // the pedal is pressed (logical minimum = released).
 #define CFG_PEDALS_RISE_WHEN_PRESSED 1  // confirmed 2026-11-18: 0 released, rises when pressed
 
@@ -104,35 +103,16 @@
 #define CFG_LED_BRIGHTNESS_PERCENT 3
 
 // ------------------------------------------------------------------ force feedback
-// Enabled on request [spec]. The build can override it: the console-noffb UF2 is
-// built with ADAPTER_FFB=0 for tests without motor torque.
-#ifdef ADAPTER_FFB
-#define CFG_FFB_ENABLED ADAPTER_FFB
-#else
+// Enabled on request [spec]. 0 = no motor torque at all, for tests.
 #define CFG_FFB_ENABLED 1
-#endif
 
-// Hard cap: full G29 force from the console = this percentage of the wheelbase's
-// force range. Enforced on every packet; nothing can exceed it.
-// Owner's choice: 30 % felt too weak in GT7 (2026-11-18), raised to 60 %.
-#define CFG_FFB_STRENGTH_PERCENT 60
-
-// Direction: set to 1 if, in GT7, the wheel pushes AWAY from centre when driving
-// straight (it must pull back towards centre). See docs/GT7_SETUP.md. [measure]
-// Bench 2026-11-18: a positive Simagic magnitude turns the wheel anticlockwise.
-// GT7 on PS5 2026-12-31 (Alpha EVO): undrivable with 0, direction reversed on request.
-#define CFG_FFB_INVERT 1
-
-// ------------------------------------------------------------------ G PRO trial build
-// Only used by ps5-adapter-gpro-*.uf2 (Logitech G PRO with TRUEFORCE); the G29 builds
-// ignore these.
-//
-// Direction, separate from CFG_FFB_INVERT. GT7 on PS5 2027-01-01 (Alpha EVO): reversed
-// with 1, so the G PRO's sign is the opposite of the G29's.
+// Direction: set to 1 if, in GT7, the wheel pushes AWAY from centre when driving straight
+// (it must pull back towards centre). Confirmed with 0 on PS5 2027-01-01 (Alpha EVO).
+// A positive Simagic magnitude turns the wheel anticlockwise.
 #define CFG_GPRO_FFB_INVERT 0
 //
 // Hard cap of force + vibration, % of the wheelbase's range. 30 for the first drives,
-// raised to 60 (as the G29 builds) at the owner's request, 2027-01-01.
+// raised to 60 at the owner's request, 2027-01-01.
 #define CFG_GPRO_STRENGTH_PERCENT 60
 // Vibration (TRUEFORCE) level: 100 = same scale as the force, 0 = off, up to 255.
 // Raised from 100 at the owner's request, 2027-01-01.
@@ -146,8 +126,6 @@
 // SimPro Manager). 0 = nothing sent to the rim.
 #define CFG_GPRO_REV_LEDS 1
 
-// No traffic timeout (G29 builds): GT7 sends force commands only when they change (gaps of more
-// than 2 s measured while driving), so a held force is kept, as a real G29 does.
-// Forces still stop at boot, console unconfigure/suspend and wheelbase loss.
+// Forces stop at boot, console unconfigure/suspend and wheelbase loss.
 
 #endif
