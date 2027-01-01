@@ -4,6 +4,10 @@
 
 PSMagic is a small do-it-yourself USB adapter that lets you use a **Simagic Alpha Evo Pro** wheelbase with **Gran Turismo 7** on a **PS5**. The console sees a Logitech G PRO wheel, and the bridge translates in both directions.
 
+<img src="docs/adapter.jpg" alt="The finished adapter: RP2350 board and second USB-A socket" width="420">
+
+*The finished adapter: the RP2350 board, plus a second USB socket for the controller.*
+
 ## What works
 
 Tested on a single setup, in January 2027:
@@ -69,6 +73,10 @@ If you want to thank me : https://fr.tipeee.com/psmagic
 # PSMagic en français
 
 PSMagic est un petit boîtier à fabriquer soi-même pour utiliser une base **Simagic Alpha Evo Pro** avec **Gran Turismo 7** sur **PS5**. La console voit un volant Logitech G PRO ; le pont traduit dans les deux sens.
+
+<img src="docs/adapter.jpg" alt="L'adaptateur terminé : carte RP2350 et deuxième prise USB-A" width="420">
+
+*L'adaptateur terminé : la carte RP2350 et une deuxième prise USB pour la manette.*
 
 ## Ce qui marche
 

@@ -30,6 +30,10 @@ The colours in a cut cable are not guaranteed: check each wire end to end with t
 
 The red wire is required, because this port powers the controller.
 
+<img src="adapter.jpg" alt="The finished adapter" width="480">
+
+*The finished adapter. Here, header pins are soldered to the board and the socket is connected with jumper wires. The wire colours in this photo differ from the table: follow the pin names.*
+
 > The firmware identifies devices, not sockets, so the base and the controller can be swapped. If you connect the base to port B, do check 3 below first.
 
 ## Checks before connecting the PS5
@@ -75,6 +79,10 @@ Travaillez carte débranchée et suivez les noms imprimés sur la carte :
 Les couleurs d'un câble coupé ne sont pas garanties : vérifiez chaque fil au multimètre, d'un bout à l'autre.
 
 Le fil rouge est nécessaire, car la manette est alimentée par ce port.
+
+<img src="adapter.jpg" alt="L'adaptateur terminé" width="480">
+
+*L'adaptateur terminé. Ici, des broches sont soudées sur la carte et la prise est reliée par des fils Dupont. Les couleurs des fils de la photo diffèrent du tableau : suivez les noms des broches.*
 
 > Le firmware identifie les appareils, pas les prises : base et manette peuvent être inversées. Si vous branchez la base sur le port B, faites d'abord la vérification n° 3 ci-dessous.
 
